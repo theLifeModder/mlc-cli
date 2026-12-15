@@ -1,0 +1,66 @@
+{
+  "delimiter": " <:_:> ",
+  "tables": {
+    "llargs.db": {
+      "id": "text",
+      "option_arg": "list"
+    },
+    "olargs.db": {
+      "id": "text",
+      "option_arg": "list"
+    },
+    "mcps.db": {
+      "id": "text",
+      "url": "text"
+    },
+    "mcpgrps.db": {
+      "id": "text",
+      "mcp-id": "list:mcps.db"
+    },
+    "launchers.db": {
+      "id": "text",
+      "launch-cmd": "text",
+      "info-cmd": "text",
+      "model-name": "text",
+      "repository": "text",
+      "owner": "text",
+      "olargs-id": "list:olargs.db",
+      "llargs-id": "list:llargs.db",
+      "mcp-id": "list:mcps.db"
+    },
+    "launchergrps.db": {
+      "id": "text",
+      "launcher-id": "list:launchers.db",
+      "olargs-id": "list:olargs.db",
+      "llargs-id": "list:llargs.db",
+      "mcp-id": "list:mcps.db",
+      "mcpgrp-id": "list:mcpgrps.db"
+    },
+    "servers.db": {
+      "id": "text",
+      "modelfile": "list",
+      "launcher-id": "list:launchers.db",
+      "launchergrp-id": "list:launchergrps.db",
+      "olargs-id": "list:olargs.db",
+      "llargs-id": "list:llargs.db",
+      "mcp-id": "list:mcps.db",
+      "mcpgrp-id": "list:mcpgrps.db"
+    }
+  },
+  "defaults": {
+    "launchers.db": {"repository": "no-repo", "owner": "no-owner"}
+  },
+  "aliases": {
+    "llargs": "llargs.db",
+    "olargs": "olargs.db",
+    "olrgs": "olargs.db",
+    "mcp-servers": "mcps.db",
+    "mcp-server-groups": "mcpgrps.db",
+    "launchers": "launchers.db",
+    "launcher-groups": "launchergrps.db",
+    "servers": "servers.db"
+  },
+  "headers": {
+    "launchers.db": "id <:_:> launch-cmd <:_:> info-cmd <:_:> model-name <:_:> repository(or 'no-repo') <:_:> owner(or 'no-owner') <:_:> :olargs-id::olargs-id::olargs-id...olargs-id: <:_:> :llargs-id::llargs-id::llargs-id...llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id:"
+  }
+}
