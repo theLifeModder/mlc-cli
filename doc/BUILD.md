@@ -17,8 +17,8 @@ in commits.
 - [x] Interactive lookup and display helpers.
 - [x] Integration tests and user documentation.
 
-The main implementation is complete. See the checkpoint index for validation. The original Bash-controller
-proposal in src/cmds/STRUCTURE.md is superseded by the user's Python design.
+The main implementation is complete. See the checkpoint index for validation.
+The original Bash-controller proposal in src/cmds/STRUCTURE.md is superseded by the user's Python design.
 The existing ts framework, its independent unittest suite and mlcp are
 separate development tools. This task covers the main program only.
 
@@ -153,3 +153,21 @@ verified GitHub commit for the user.
   and limits. src/cmds/STRUCTURE.md maps responsibilities to actual files.
   Validate new changes with the three commands under Development in README.md.
   macOS hardware and third-party production MCP endpoints remain untested.
+- a279a49 added the setup guide and updated module map. A clean checkout
+  passed the database smoke suite, all 17 paired cases (12 framework,
+  2 database, 3 command) and 18 application unittests. Some tests overlap.
+  The live mixed-server check generated six tokens through each engine,
+  received HTTP 200 twice and confirmed both listening ports closed after
+  one Ctrl-C. No table changes remained. The clean install also exposed a
+  deprecated Click stdin helper, now replaced with sys.stdin.read().
+
+## Repeating the live Linux check
+
+Use a temporary MLC_DATA_DIR and MLC_MODEL_DIR and a small, trusted GGUF.
+Create an Ollama model from the same weights in a separate setup daemon
+with OLLAMA_MODELS set to the MLC model directory's ollama subfolder.
+Stop the setup daemon. Add one -L file launcher and one -O named Ollama
+launcher, group them and run that server. Send a small non-streaming
+request to /completion on llama-server and /api/generate on Ollama.
+Check both responses for generated tokens. Interrupt MLC and verify both
+ports close. The repository contains no model weights or engine binaries.

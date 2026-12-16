@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Click interface to MLC's fixed-order text tables."""
 import json
+import sys
 from pathlib import Path
 
 import click
@@ -37,7 +38,7 @@ def cli(ctx, data_dir, schema):
 @click.pass_obj
 def add(db, table, record):
     """Append one JSON object from RECORD or stdin."""
-    raw = record if record is not None else click.get_text_stream("stdin").read()
+    raw = record if record is not None else sys.stdin.read()
     db.add(db.resolve(table), json.loads(raw))
 
 
