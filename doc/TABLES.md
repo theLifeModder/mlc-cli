@@ -31,7 +31,7 @@ id <:_:> :mcp-id::mcp-id::...::mcp-id:
 ## launchers.db
 
 ```text
-id <:_:> launch-cmd <:_:> info-cmd <:_:> model-name <:_:> repository(or 'no-repo') <:_:> owner(or 'no-owner') <:_:> :olargs-id::olargs-id::olargs-id...olargs-id: <:_:> :llargs-id::llargs-id::llargs-id...llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id:
+id <:_:> launch-cmd <:_:> info-cmd <:_:> model-name <:_:> repository(or 'no-repo') <:_:> owner(or 'no-owner') <:_:> :olargs-id::olargs-id::olargs-id...olargs-id: <:_:> :llargs-id::llargs-id::llargs-id...llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id: <:_:> port <:_:> model-id
 ```
 
 ## launchergrps.db
@@ -45,3 +45,17 @@ id <:_:> :launcher-id::launcher-id::...::launcher-id: <:_:> :olargs-id::olargs-i
 ```text
 id <:_:> :modelfile::modelfile::...::modelfile: <:_:> :launcher-id::launcher-id::...::launcher-id: <:_:> :launchergrp-id::launchergrp-id::...::launchergrp-id: <:_:> :olargs-id::olargs-id::...::olargs-id: <:_:> :llargs-id::llargs-id::...::llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id: <:_:> :mcpgrp-id::mcpgrp-id::...::mcpgrp-id:
 ```
+
+Launcher ports are decimal numbers from 1 to 65535. The optional scalar
+`model-id` points to `models.db`.
+
+## models.db
+
+```text
+id <:_:> name <:_:> source <:_:> source-url <:_:> download-url <:_:> description <:_:> :strength::strength::...::strength: <:_:> :type::type::...::type: <:_:> format <:_:> architecture <:_:> parameters <:_:> quantization <:_:> context-length <:_:> size <:_:> size-bytes <:_:> run-requirements <:_:> technical-data
+```
+
+`size` preserves the source's display value. `size-bytes` is the exact count
+when known. Description, run requirements and technical data use JSON string
+escapes without outer quotes to keep line breaks and delimiters on one
+physical line. The API returns the original text. Unknowns remain empty.

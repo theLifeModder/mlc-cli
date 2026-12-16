@@ -39,8 +39,13 @@ echo '{"id":"gpu","option_arg":["--gpu 1"]}' | "$api" add olargs
 "$api" add mcp-servers '{"id":"one","url":"https://one:8443/api"}'
 "$api" add mcps.db '{"id":"two","url":"https://two"}'
 "$api" add mcp-server-groups '{"id":"tools","mcp-id":["two","one"]}'
-"$api" add launchers '{"model-name":"Test Model","launch-cmd":"llama-server -m \"Test Model\"","info-cmd":"show model","id":"demo","llargs-id":["cpu"],"olargs-id":["gpu"],"mcp-id":["two","one"]}'
-[[ $(tail -n 1 launchers.db) == 'demo <:_:> llama-server -m "Test Model" <:_:> show model <:_:> Test Model <:_:> no-repo <:_:> no-owner <:_:> :gpu: <:_:> :cpu: <:_:> :two::one:' ]]
+"$api" add models '{"id":"weights","strengths":["math","coding"],"types":["chat"],"run-requirements":"8 GB RAM"}'
+"$api" add launchers '{"model-id":"weights","model-name":"Test Model","launch-cmd":"llama-server -m \"Test Model\"","info-cmd":"show model","id":"demo","llargs-id":["cpu"],"olargs-id":["gpu"],"mcp-id":["two","one"]}'
+[[ $(tail -n 1 launchers.db) == 'demo <:_:> llama-server -m "Test Model" <:_:> show model <:_:> Test Model <:_:> no-repo <:_:> no-owner <:_:> :gpu: <:_:> :cpu: <:_:> :two::one: <:_:> 8080 <:_:> weights' ]]
+[[ $("$api" get launchers demo port) == 8080 ]]
+[[ $("$api" get launchers demo model-id.run-requirements) == "8 GB RAM" ]]
+[[ $("$api" query objects.launchers.demo.models.weights.strengths) == '["math", "coding"]' ]]
+expect_error add launchers '{"id":"bad","port":65536}'
 [[ $("$api" read launchers) == "$("$api" get launchers demo)" ]]
 "$api" add launcher-groups '{"id":"team","launcher-id":["demo"]}'
 [[ $(cat launchergrps.db) == 'team <:_:> :demo: <:_:> :: <:_:> :: <:_:> :: <:_:> ::' ]]

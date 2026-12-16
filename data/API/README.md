@@ -75,7 +75,7 @@ In the table below, brackets indicate one list column. In files, a list is
 `:one::two:`, `:one:` or `::` for an empty list. In CLI input use JSON arrays.
 Every row needs a nonempty string ID. Missing text defaults to an empty
 string except for launcher repository and owner, which default to `no-repo`
-and `no-owner`. Missing lists default to empty. Field values cannot contain
+and `no-owner`. Missing lists default to empty. Ordinary text fields cannot contain
 the full separator or line breaks. List items must be nonempty, cannot
 contain `::` and cannot start or end with a colon.
 
@@ -85,15 +85,20 @@ contain `::` and cannot start or end with a colon.
 | olargs.db | olargs | id, [option_arg] |
 | mcps.db | mcp-servers | id, url |
 | mcpgrps.db | mcp-server-groups | id, [mcp-id] |
-| launchers.db | launchers | id, launch-cmd, info-cmd, model-name, repository, owner, [olargs-id], [llargs-id], [mcp-id] |
+| launchers.db | launchers | id, launch-cmd, info-cmd, model-name, repository, owner, [olargs-id], [llargs-id], [mcp-id], port, model-id |
+| models.db | models | id, name, source, source-url, download-url, description, [strengths], [types], format, architecture, parameters, quantization, context-length, size, size-bytes, run-requirements, technical-data |
 | launchergrps.db | launcher-groups | id, [launcher-id], [olargs-id], [llargs-id], [mcp-id], [mcpgrp-id] |
 | servers.db | servers | id, [modelfile], [launcher-id], [launchergrp-id], [olargs-id], [llargs-id], [mcp-id], [mcpgrp-id] |
 
-The launcher order comes from the sample. Both option tables use an ID and
-one list. For the remaining tables, the order was inferred from the command
-workflows. Groups and servers keep their own option and MCP references so a
-future Bash command can apply overrides without changing a launcher.
-`olrgs` is accepted as an alias for `olargs` as spelled in the command spec.
+The launcher `port` is stored as decimal text. Supply a number or decimal
+string from 1 to 65535. On a write without a port, the API imports one
+from a known launch command or assigns an unclaimed number. On first
+access it upgrades original nine-column launcher files with or without the
+sample header. It validates the old rows before replacing the file. Back
+up existing tables before upgrading if you also use older versions of MLC.
 
-This API handles storage and lookups only. The Bash command controllers and
-interactive interface are outside this step.
+`model-id` is one optional ID. Use `get launchers demo model-id` for that
+ID and `get launchers demo model-id.description` for the linked description.
+Description, run requirements and technical data accept multiline strings.
+The serializer escapes them on disk as described in [the table layouts](../../doc/TABLES.md).
+`olrgs` remains an alias for `olargs`.

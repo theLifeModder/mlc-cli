@@ -75,6 +75,15 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(json.loads(self.cli("llm", "run", "--dry-run", "both"))
                          ["models"][0]["args"], ["--threads", "2"])
 
+    def test_auto_ports_are_saved_once(self):
+        self.cli("llm", "add", "-O", "one", "first")
+        self.cli("llm", "add", "-O", "two", "second")
+        self.cli("llm", "srv", "s", "one", "two")
+        ports = [int(self.cli("lookup", f"launchers.{key}.port")) for key in ("one", "two")]
+        self.assertEqual(len(set(ports)), 2)
+        plan = json.loads(self.cli("llm", "run", "--dry-run", "s"))
+        self.assertEqual([p["port"] for p in plan["models"]], ports)
+
     def test_cache_validates_ports_files_and_adapters(self):
         with socket.socket() as busy:
             busy.bind(("127.0.0.1", 0))

@@ -1,5 +1,7 @@
 """Encode and decode one fixed-order table, preserving spaces in values."""
 
+import json
+
 
 class Layout:
     def __init__(self, config, table):
@@ -13,7 +15,7 @@ class Layout:
             raise ValueError(f"{table} needs a text id")
         self.targets = {}
         for name, kind in self.fields.items():
-            if kind in ("text", "list"):
+            if kind in ("text", "list", "port", "prose"):
                 continue
             base, _, target = kind.partition(":")
             if base not in ("list", "ref") or target not in config["tables"]:
@@ -26,6 +28,16 @@ class Layout:
         return value
 
     def pack(self, kind, value):
+        if kind == "port":
+            value = str(value)
+            if not (value.isascii() and value.isdecimal() and 1 <= int(value) <= 65535):
+                raise ValueError("Expected port from 1 to 65535")
+            return str(int(value))
+        if kind == "prose":
+            if not isinstance(value, str):
+                raise ValueError("Expected text")
+            # Escape embedded separators as well as JSON control characters.
+            return json.dumps(value, ensure_ascii=False)[1:-1].replace("<:_:>", r"\u003c:_:>")
         if kind.startswith("list"):
             if not isinstance(value, list):
                 raise ValueError("Expected a list")
@@ -54,7 +66,7 @@ class Layout:
             raise ValueError("Ambiguous field boundary or reserved header")
         return line
 
-    def decode(self, line):
+    def decode(self, line, *, legacy=False):
         cells = line.rstrip("\r\n").split(self.sep)
         if len(cells) != len(self.fields):
             raise ValueError(f"Expected {len(self.fields)} fields, found {len(cells)}")
@@ -66,8 +78,10 @@ class Layout:
                 items = [] if cell == "::" else cell[1:-1].split("::")
                 self.pack(kind, items)
                 obj[name] = items
-            elif kind.startswith("ref:") and cell:
-                obj[name] = {"$ref": kind[4:], "id": cell}
+            elif kind == "prose":
+                obj[name] = json.loads('"' + cell + '"')
+            elif kind == "port" and not legacy:
+                obj[name] = self.pack(kind, cell)
             else:
                 obj[name] = cell
         if not obj["id"]:

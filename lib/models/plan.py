@@ -2,7 +2,7 @@
 import os
 import shlex
 import socket
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Optional
 
@@ -28,11 +28,30 @@ class Launch:
 
 def port_free(port):
     with socket.socket() as sock:
+        # Match the servers' reuse semantics so a recently closed connection
+        # in TIME_WAIT does not prevent a restart on the same saved port.
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(("127.0.0.1", port))
         except OSError:
             return False
     return True
+
+
+def default_port(store, backend):
+    reserved = {int(row["port"]) for row in store.rows("launchers")}
+    start = 11434 if backend == "ollama" else 8080
+    for port in range(start, 65536):
+        if port in reserved:
+            continue
+        try:
+            if port_free(port):
+                return port
+        except PermissionError:
+            # Configuration is possible in a shell without socket access.
+            # A real launch checks availability again before spawning.
+            return port
+    raise ValueError("No available launcher ports")
 
 
 def allocate(plans, check=True):
@@ -88,7 +107,8 @@ def build(store, name):
 
     def include(key, parents):
         row = store.get("launchers", key)
-        plan = effective(store, key, Model.parse(row["launch-cmd"]), parents + [row])
+        model = replace(Model.parse(row["launch-cmd"]), port=int(row["port"]))
+        plan = effective(store, key, model, parents + [row])
         if key in items and items[key] != plan:
             raise ValueError(f"Conflicting overrides for launcher {key!r} in {name}")
         items[key] = plan

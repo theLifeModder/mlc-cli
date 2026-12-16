@@ -26,7 +26,9 @@
       "owner": "text",
       "olargs-id": "list:olargs.db",
       "llargs-id": "list:llargs.db",
-      "mcp-id": "list:mcps.db"
+      "mcp-id": "list:mcps.db",
+      "port": "port",
+      "model-id": "ref:models.db"
     },
     "launchergrps.db": {
       "id": "text",
@@ -45,10 +47,32 @@
       "llargs-id": "list:llargs.db",
       "mcp-id": "list:mcps.db",
       "mcpgrp-id": "list:mcpgrps.db"
+    },
+    "models.db": {
+      "id": "text",
+      "name": "text",
+      "source": "text",
+      "source-url": "text",
+      "download-url": "text",
+      "description": "prose",
+      "strengths": "list",
+      "types": "list",
+      "format": "text",
+      "architecture": "text",
+      "parameters": "text",
+      "quantization": "text",
+      "context-length": "text",
+      "size": "text",
+      "size-bytes": "text",
+      "run-requirements": "prose",
+      "technical-data": "prose"
     }
   },
   "defaults": {
-    "launchers.db": {"repository": "no-repo", "owner": "no-owner"}
+    "launchers.db": {
+      "repository": "no-repo",
+      "owner": "no-owner"
+    }
   },
   "aliases": {
     "llargs": "llargs.db",
@@ -58,9 +82,10 @@
     "mcp-server-groups": "mcpgrps.db",
     "launchers": "launchers.db",
     "launcher-groups": "launchergrps.db",
-    "servers": "servers.db"
+    "servers": "servers.db",
+    "models": "models.db"
   },
   "headers": {
-    "launchers.db": "id <:_:> launch-cmd <:_:> info-cmd <:_:> model-name <:_:> repository(or 'no-repo') <:_:> owner(or 'no-owner') <:_:> :olargs-id::olargs-id::olargs-id...olargs-id: <:_:> :llargs-id::llargs-id::llargs-id...llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id:"
+    "launchers.db": "id <:_:> launch-cmd <:_:> info-cmd <:_:> model-name <:_:> repository(or 'no-repo') <:_:> owner(or 'no-owner') <:_:> :olargs-id::olargs-id::olargs-id...olargs-id: <:_:> :llargs-id::llargs-id::llargs-id...llargs-id: <:_:> :mcp-id::mcp-id::...::mcp-id: <:_:> port <:_:> model-id"
   }
 }

@@ -55,7 +55,8 @@ separate development tools. This task covers the main program only.
    Face. HF alone selects llama-server unless --owner selects Ollama.
    Combine HF with either explicit engine. Store model, repository, owner,
    launch and information commands and option/MCP IDs in launchers.db.
-   Persist an explicit port in the launch descriptor. Decode only known
+   Persist a numeric port in its own column for every launcher. The column
+   is authoritative. The descriptor also records an explicitly supplied port. Decode only known
    layouts and pass an argv vector to fixed scripts. A launcher may store
    MCP IDs only. Resolve MCP groups to their members there.
 6. **Composition.** llm grp --create creates or replaces membership. Without
@@ -124,10 +125,12 @@ verified GitHub commit for the user.
   prepares files and MCP configuration and reaches the execution boundary
   for each command. No process is raced against a stop signal. Ollama's
   internal weight download still occurs at real preload. All 19 tests passed.
-- Next, store port numbers independently on launcher records, migrate
-  existing rows and add a linked model information table with best-effort
-  source descriptions, technical details, strengths, types, sizes, machine
-  requirements and download URLs. Preserve one physical line per record.
+- 889e717 fixed cache-only. 8c1c08f added README design and implementation
+  sections. The API now migrates legacy launcher rows, assigns stable ports
+  and supports a scalar model-id link to the eighth table, models.db.
+  API smoke checks and 23 tests passed. Port probes allow prompt restarts
+  after TIME_WAIT. Next, populate models on registration and enrich them
+  from local files and public publisher data outside write locks.
 
 ## Checkpoint index
 

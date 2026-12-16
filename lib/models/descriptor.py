@@ -80,5 +80,6 @@ def describe(source, llama, ollama, hf, owner, port):
             source = str(path.resolve())
     model = Model(backend, source, port, hf)
     launch, info = model.commands()
-    return {"launch-cmd": launch, "info-cmd": info, "model-name": name,
+    return {**({"port": str(port)} if port else {}),
+            "launch-cmd": launch, "info-cmd": info, "model-name": name,
             "repository": repository, "owner": owner or "no-owner"}

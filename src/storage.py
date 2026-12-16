@@ -22,7 +22,7 @@ class Store:
 
     @contextmanager
     def transaction(self, write=False):
-        # Every controller action gets one consistent view across all seven tables.
+        # Every controller action gets one consistent view across all tables.
         with self.db.lock(write):
             yield
 
@@ -44,15 +44,22 @@ class Store:
         layout = self.db.layouts[self.db.resolve(kind)]
         for field, target in layout.targets.items():
             linked = next(alias for alias, table in self.types.items() if table == target)
-            for key in record[field]:
+            value = record[field]
+            if not value:
+                continue
+            for key in value if isinstance(value, list) else [value]:
                 yield field, linked, key
 
     def expand(self, kind, row):
         result = row.copy()
         for field in self.db.layouts[self.db.resolve(kind)].targets:
-            result[field] = []
+            result[field] = [] if isinstance(row[field], list) else None
         for field, target, key in self.links(kind, row):
-            result[field].append(self.expand(target, self.get(target, key)))
+            child = self.expand(target, self.get(target, key))
+            if isinstance(row[field], list):
+                result[field].append(child)
+            else:
+                result[field] = child
         return result
 
     def lookup(self, query, recursive=False):

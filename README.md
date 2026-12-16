@@ -2,7 +2,7 @@
 
 MLC saves local model launchers, groups them into named servers and runs
 llama.cpp and Ollama together. A server can include individual launchers,
-groups, local GGUF files and HTTP MCP tools. Configurations live in seven
+groups, local GGUF files and HTTP MCP tools. Configurations live in eight
 ordered text tables. No database daemon is required.
 
 ## Setup
@@ -91,8 +91,11 @@ error. Use separate launcher IDs to run multiple instances.
 
 IDs are case sensitive. Use names like `work-model`. Dots delimit paths and
 colons delimit lists, so neither belongs in an ID. Model names and URLs can
-contain both. Explicit ports take priority. Automatically assigned loopback
-ports start at 8080 for llama-server, 11434 for Ollama and 12000 for chat.
+contain both. Each launcher saves a port. When you omit `-p`, MLC chooses
+an unused number starting at 8080 for llama-server or 11434 for Ollama.
+It checks the saved port again at startup. If another process has taken
+the port, release it or use a different launcher. Anonymous files and chat
+endpoints get session ports starting at 8080 and 12000 respectively.
 A preview shows candidate ports and does not probe the network.
 
 ## Models and caching
@@ -132,13 +135,15 @@ llm run --cache-only prep
 ```bash
 mlc lookup objects
 mlc lookup -j objects.launchers
+mlc lookup launchers.local.port
+mlc lookup -j models
 mlc lookup objects.servers.mixed.launcher-groups.pair.launchers.local.model-name
 mlc lookup -r launcher-groups.pair
 mlc lookup -i
 ```
 
 Queries start with `objects` or directly with an object type. Supported
-types are `launchers`, `launcher-groups`, `servers`, `llargs`, `olargs`,
+types are `models`, `launchers`, `launcher-groups`, `servers`, `llargs`, `olargs`,
 `mcp-servers` and `mcp-server-groups`. End with a type for a collection,
 an ID for its record, or a field for its value. Use `-r` to expand
 references and `-j` to print JSON.
@@ -239,6 +244,12 @@ a local model from running.
    `:first::second:` or `::` when empty. Both option tables contain an ID
    and one option list. The API resolves related IDs across tables for dotted
    lookups. Directory locks and atomic file replacement protect updates.
+   The launcher table ends in `port` and `model-id`. The stored port drives
+   the launch even when the command text omits it. On first access the API
+   upgrades the original nine-column table, preserving explicit ports and
+   assigning numbers to the remaining records. The [model table](doc/TABLES.md#modelsdb)
+   stores descriptions, lists of strengths and types, sizes, technical
+   specifications, download URLs and machine requirements.
 3. [lib/models/](lib/models/) resolves references, options, model locations
    and ports. It builds argument lists from known command formats. Stored
    commands are never evaluated as shell code. The controller releases its
