@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'ta false' > "$units/a"
+echo "to 'extra log'; toutput 'extra log'; echo done" > "$units/b"
+cat > "$units/inner" <<'GROUP'
+#!/usr/bin/env testgroup
+./a
+ts test b
+GROUP
+cat > "$units/outer" <<'GROUP'
+#!/usr/bin/env testgroup
+# comment
+to group.log
+inner
+GROUP
+chmod +x "$units/outer"
+echo '{"groups":[{"id":"all","fixture":"none","tests":["outer","b"]}]}' > test/groups.json
+run_child 1 all
+ta '+ grep -Fq "3 tests, 2 passed, 1 failed" "$receipt" +'
+tae '+ grep -Fc "b  PASSED" "$receipt" +' 2
+cp "$receipt" combined
+(cd "$HOME"; check_command 1 "$units/outer")
+ta '+ grep -Fq "2 tests, 1 passed, 1 failed" "$receipt" +'
+cat "$receipt" >> combined
+for path in "$log" 'extra log' group.log; do
+    ta '+ cmp combined "$path" +'
+done

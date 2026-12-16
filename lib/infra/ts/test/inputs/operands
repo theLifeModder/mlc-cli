@@ -1,0 +1,21 @@
+set -euo pipefail
+msg="two words"
+say() { printf '%s' "$msg"; }
+tassert 'tRuE'
+ta 'ONE'
+ta 1
+ta '+ printf false +'
+tae '+ say +' "$msg"
+tassert '+ say +' '- == -' 'two words'
+ta '+ say +' '-==-' '+ echo "$msg" +'
+ta "$msg" == 'two words'
+ta + printf '%s' 'two words' + - == - "$msg"
+tasserteq 'a * b' 'a * b'
+tae '' ''
+tassertgt '+ printf 2.2 +' '2.1'
+tag 00012 9
+tag 100000000000000000001 100000000000000000000
+tassertlt '-1.5' 0
+tal '+ echo 3 +' 4
+tassertge 4 4
+echo fail

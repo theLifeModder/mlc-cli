@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+cp "$inputs/no" "$units/"
+run_child 1 no
+ta '+ grep -Fx "no  FAILED" "$receipt" +'
+tae '+ grep -c "Assertion failed" "$receipt" +' 5
+for message in no:2 no:4 first=0 finished; do
+    ta '+ grep -Fq "$message" "$receipt" +'
+done

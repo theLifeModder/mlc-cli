@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'ta false' > "$units/start"
+echo 'echo repeated' > "$units/extra"
+printf '%s\n' '#!/usr/bin/env testgroup' 'ts test json-group' > "$units/file"
+echo '{"groups":[{"id":"json-group","tests":["extra"]}]}' > test/groups.json
+echo '{"tests":[{"id":"file","run-conditions":{"onfail":["start"],"after":["start"]}}]}' > test/runwhen.json
+run_child 1 start
+tae '+ grep -Fc "extra  PASSED" "$receipt" +' 1
+ta '+ grep -Fq "2 tests, 1 passed, 1 failed" "$receipt" +'

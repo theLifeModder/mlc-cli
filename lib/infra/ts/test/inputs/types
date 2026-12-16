@@ -1,0 +1,4 @@
+set -eu
+tag '+ echo abc +' 2 || echo "caught $?"
+tae a || echo "arity $?"
+ta true

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo true > "$units/one"
+echo '{"tests":[{"id":"one","run-conditions":{"before":"one"}}]}' > test/runwhen.json
+run_child 2 one
+ta '+ grep -Fq runwhen.json "$errors" +'
+echo '{"tests":[]}' > test/runwhen.json
+echo '{"groups":[{"id":"inner","tests":["one"]},{"id":"outer","tests":["inner"]}]}' > test/groups.json
+run_child 2 outer
+ta '+ grep -Fq "file group" "$errors" +'

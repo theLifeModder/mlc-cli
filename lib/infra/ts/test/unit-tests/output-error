@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'to test; echo hi' > "$units/plain"
+run_child 2 plain
+ta '+ grep -Fq "cannot append" "$errors" +'
+ta '+ cmp "$receipt" "$log" +'

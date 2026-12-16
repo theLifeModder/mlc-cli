@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Interpreter for #!/usr/bin/env testgroup files."""
+from runner import main
+
+if __name__ == "__main__":
+    raise SystemExit(main(interpreter=True))

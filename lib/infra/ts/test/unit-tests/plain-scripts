@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'export PRIVATE_TS_FLAG=yes; echo "$PWD"; echo "FAIL!"' > "$units/one"
+echo 'echo failure; echo fail >&2; [[ ! -v PRIVATE_TS_FLAG ]]' > "$units/two"
+echo 'exit 4' > "$units/three"
+echo 'ta true; exit 9' > "$units/four"
+echo "to fallback.log; echo 'this will fail now'" > "$units/five"
+
+run_child 1 one two three four five
+for message in "$child/test/ts-" 'one  FAILED' 'two  PASSED' 'three  FAILED' \
+    '5 tests, 1 passed, 4 failed' 'Exit status 4'; do
+    ta '+ grep -Fq "$message" "$receipt" +'
+done
+ta '+ ! compgen -G "test/ts-*" +'
+ta '+ cmp "$receipt" fallback.log +'

@@ -1,0 +1,9 @@
+set -eu
+ta '+ false +'
+echo "first=$?"
+tassert 'false'
+tae a b
+tal 3 2
+tag 1 1
+ta true
+echo finished

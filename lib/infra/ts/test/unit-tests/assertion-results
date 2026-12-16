@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+cp "$inputs/operands" "$units/"
+cd "$units"
+run_child 0 operands
+ta '+ grep -Fx "operands  PASSED" "$receipt" +'
+ta '+ cmp "$receipt" "$log" +'

@@ -1,0 +1,4 @@
+#!/usr/bin/env testgroup
+ts test assertion-results failed-assertions type-errors plain-scripts
+ts test group-receipts conditional-runs concurrent-runs conditional-groups
+ts test duplicate-ids configuration-errors invalid-rules output-error

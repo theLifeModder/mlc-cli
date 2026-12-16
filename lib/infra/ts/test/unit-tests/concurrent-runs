@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+for own in left right; do
+    if [[ $own == left ]]; then peer=right; else peer=left; fi
+    cat > "$units/$own" <<TEST
+touch $own
+for i in {1..100}; do
+    [[ -e $peer ]] && exit 0
+    sleep 0.02
+done
+exit 1
+TEST
+done
+echo '[[ -e left && -e right ]]' > "$units/done"
+cat > test/runwhen.json <<'JSON'
+{"tests":[
+  {"id":"right","run-conditions":{"with":["left"]}},
+  {"id":"done","run-conditions":{"after":["left"]}}
+]}
+JSON
+run_child 0 left
+ta '+ grep -Fq "3 tests, 3 passed" "$receipt" +'

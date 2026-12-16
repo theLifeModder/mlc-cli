@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+for name in end pass failed aftergroup ok; do echo true > "$units/$name"; done
+echo 'touch prepared' > "$units/begin"
+echo '[[ -f prepared ]] && echo ready; exit 1' > "$units/bad"
+echo '{"groups":[{"id":"suite","tests":["ok","bad"]}]}' > test/groups.json
+cat > test/runwhen.json <<'JSON'
+{
+  "tests": [
+    {"id":"begin","run-conditions":{"before":["ok","bad"]}},
+    {"id":"end","run-conditions":{"after":["bad"]}},
+    {"id":"failed","run-conditions":{"onfail":["ok","bad"]}},
+    {"id":"aftergroup","run-conditions":{"onfail":["suite"]}},
+    {"id":"pass","run-conditions":{"onpass":["ok","bad"],"with":"none"}}
+  ]
+}
+JSON
+run_child 1 suite
+ta '+ grep -q ready "$receipt" +'
+order=$(grep -E '  (PASSED|FAILED)$' "$receipt" | cut -d ' ' -f1 | paste -sd ' ')
+tae "$order" 'begin ok pass begin bad end failed aftergroup'

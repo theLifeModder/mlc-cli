@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'touch "$TS_PROJECT_DIR/started"' > "$units/first"
+printf '%s\n' '#!/usr/bin/env testgroup' 'ts test loop' > "$units/loop"
+echo '{"groups":[{"id":"later","fixture":"demo","tests":["first"]}]}' > test/groups.json
+for target in loop later missing ../outside; do
+    run_child 2 first "$target"
+done
+echo '{"tests":[{"id":"first","run-conditions":{"after":["first"]}}]}' > test/runwhen.json
+run_child 2 first
+ta '+ grep -q cycle "$errors" +'
+echo '{bad' > test/groups.json
+run_child 2 first
+ta '+ grep -Fq groups.json "$errors" +'
+ta '+ [[ ! -e started && ! -e "$log" ]] +'

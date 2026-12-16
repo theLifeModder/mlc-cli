@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+echo 'echo from-file' > "$units/same"
+echo '{"groups":[{"id":"same","tests":[]}]}' > test/groups.json
+export TS_TESTS_DIR="$units"
+cd "$TS_PROJECT_DIR"
+run_child 0 same
+ta '+ grep -Fq "duplicate ID" "$errors" +'
+ta '+ grep -Fq from-file "$receipt" +'

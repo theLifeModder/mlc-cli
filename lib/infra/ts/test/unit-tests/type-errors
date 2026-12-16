@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/sandbox.bash"
+cp "$inputs/types" "$units/"
+run_child 1 types
+for message in 'caught 2' 'arity 2' 'expects two numbers'; do
+    ta '+ grep -Fq "$message" "$receipt" +'
+done
