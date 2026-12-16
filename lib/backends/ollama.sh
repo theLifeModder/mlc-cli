@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 # Keep the daemon and its short-lived preload client independently supervised.
 set -eu
-action=$1
-shift
+source "$(dirname "$0")/launch.sh"
+mode=$1
+action=$2
+export OLLAMA_HOST="127.0.0.1:$3"
+shift 3
 case "$action" in
-    cache) exec ollama pull "$1" ;;
-    serve)
-        export OLLAMA_HOST="127.0.0.1:$1"
-        exec ollama serve
-        ;;
+    serve) launch_backend "$mode" ollama serve ;;
     load)
-        export OLLAMA_HOST="127.0.0.1:$1"
-        model=$2
-        shift 2
-        exec ollama run "$model" --keepalive=-1s "$@" </dev/null
+        model=$1
+        shift
+        launch_backend "$mode" ollama run "$model" --keepalive=-1s "$@" </dev/null
         ;;
     *) printf 'Unknown Ollama action %s\n' "$action" >&2; exit 2 ;;
 esac

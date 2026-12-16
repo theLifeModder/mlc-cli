@@ -1,7 +1,6 @@
 """Model preparation. Cache-only never starts an inference server."""
 import os
 import re
-import subprocess
 from pathlib import Path
 
 from lib.models.plan import model_dir
@@ -54,7 +53,7 @@ def environment():
                 LLAMA_CACHE=str(model_dir() / "llama"))
 
 
-def prepare(plans, cache_only):
+def prepare(plans):
     directory = model_dir()
     directory.mkdir(parents=True, exist_ok=True)
     sources = {}
@@ -63,11 +62,6 @@ def prepare(plans, cache_only):
         if model in sources:
             continue
         if model.backend == "ollama":
-            if cache_only:
-                code = subprocess.call(["bash", BACKENDS / "ollama.sh", "cache", model.source],
-                                       env=environment())
-                if code:
-                    raise RuntimeError("ollama pull failed. Cache-only requires an existing Ollama daemon")
             sources[model] = model.source
         else:
             if model.hf:

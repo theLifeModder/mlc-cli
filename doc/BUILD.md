@@ -66,8 +66,9 @@ separate development tools. This task covers the main program only.
    ports, otherwise assign available loopback ports. Use MLC_MODEL_DIR for
    caches. For Hugging Face GGUF models select a quantization, cache its
    files including shards and load by path. Local files use llama-server.
-   Cache-only must not start inference servers. Use ollama pull against
-   an existing daemon for Ollama cache-only. Report this dependency.
+   Cache-only follows the full preparation path and calls the same Bash
+   adapters. lib/backends/launch.sh gates exec after argv and environment
+   setup. No Ollama daemon, pull, engine or gateway runs in this mode.
 8. **Backend execution.** lib/backends/llama-server.sh and ollama.sh are
    the only shell adapters to the engines. Pass arrays without eval.
    Start one private loopback daemon per Ollama model with OLLAMA_HOST
@@ -111,6 +112,17 @@ verified in temporary directories only. Explicitly state any unverified live int
 Add a root README with dependencies, examples, data and model directories,
 MCP usage and limits, startup, resource thresholds and teardown. Leave a
 verified GitHub commit for the user.
+
+## Current changes
+
+- Cache-only now validates backend availability, ports and resources,
+  prepares files and MCP configuration and reaches the execution boundary
+  for each command. No process is raced against a stop signal. Ollama's
+  internal weight download still occurs at real preload. All 19 tests passed.
+- Next, store port numbers independently on launcher records, migrate
+  existing rows and add a linked model information table with best-effort
+  source descriptions, technical details, strengths, types, sizes, machine
+  requirements and download URLs. Preserve one physical line per record.
 
 ## Checkpoint index
 

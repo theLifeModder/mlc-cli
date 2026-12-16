@@ -23,7 +23,8 @@ def ready(port, path):
 
 
 class Session:
-    def __init__(self):
+    def __init__(self, cache_only=False):
+        self.cache_only = cache_only
         self.guard = Monitor()
         self.processes = {}
         self.interrupted = None
@@ -75,20 +76,30 @@ class Session:
             if client.poll() is not None:
                 del self.processes[client]
 
+    def engine(self, plan, command, health):
+        if self.cache_only:
+            self.preload(f"Prepare {plan.name}", command)
+        else:
+            self.start(plan.name, command)
+            self.wait_ready(plan.port, health)
+
     def launch(self, plan, model, work):
         port = str(plan.port)
+        mode = "prepare" if self.cache_only else "run"
         if plan.model.backend == "ollama":
-            script = ["bash", BACKENDS / "ollama.sh"]
-            self.start(plan.name, script + ["serve", port])
-            self.wait_ready(plan.port, "/api/version")
+            script = ["bash", BACKENDS / "ollama.sh", mode]
+            self.engine(plan, script + ["serve", port], "/api/version")
             self.preload(f"Load {model}", script + ["load", port, model, *plan.args])
         else:
-            self.start(plan.name, ["bash", BACKENDS / "llama-server.sh", model, port, *plan.args])
-            self.wait_ready(plan.port, "/health")
-        print(f"{plan.name} ready at http://127.0.0.1:{port}", flush=True)
+            command = ["bash", BACKENDS / "llama-server.sh", mode, model, port, *plan.args]
+            self.engine(plan, command, "/health")
+        if not self.cache_only:
+            print(f"{plan.name} ready at http://127.0.0.1:{port}", flush=True)
         if plan.endpoints:
             from lib.mcp.config import start_chat
             start_chat(self, plan, work)
+        if self.cache_only:
+            print(f"Prepared {plan.name} on 127.0.0.1:{port}  {model}", flush=True)
 
     def stop(self):
         groups = {p.pid for p in self.processes}
@@ -114,17 +125,18 @@ class Session:
             process.wait()
 
 
-def supervise(plans, sources):
-    session = Session()
+def supervise(plans, sources, *, cache_only=False):
+    session = Session(cache_only)
     previous = {sig: signal.signal(sig, session.interrupt)
                 for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     try:
         with tempfile.TemporaryDirectory(prefix="mlc-") as work:
             try:
                 for plan in plans:
-                    print(f"Starting {plan.name} with {plan.model.backend}", flush=True)
+                    if not cache_only:
+                        print(f"Starting {plan.name} with {plan.model.backend}", flush=True)
                     session.launch(plan, sources[plan.model], work)
-                while True:
+                while not cache_only:
                     session.check()
                     time.sleep(0.25)
             except KeyboardInterrupt:

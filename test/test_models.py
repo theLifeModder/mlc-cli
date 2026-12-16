@@ -31,7 +31,7 @@ class Models(unittest.TestCase):
 
             stub = SimpleNamespace(snapshot_download=offline, HfApi=None)
             with patch.dict(sys.modules, huggingface_hub=stub), patch.dict(os.environ, MLC_MODEL_DIR=d):
-                result = prepare([Launch("local", model, [], {})], True)
+                result = prepare([Launch("local", model, [], {})])
                 self.assertEqual(result[model], str(folder / files[0]))
 
     def test_port_conflicts(self):

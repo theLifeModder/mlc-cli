@@ -61,11 +61,38 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(result["models"][0]["args"], ["--threads", "4"])
         self.assertEqual(result["models"][1]["model"]["source"], "hf.co/org/demo")
         self.assertFalse(self.log.exists())
-        self.cli("llm", "run", "-c", "both")
-        self.assertEqual([x[1:] for x in self.events()], [["ollama", "pull", "hf.co/org/demo"]])
+        def snapshot():
+            return {p.name: p.read_bytes() for p in (self.work / "tables").glob("*.db")}
+
+        before = snapshot()
+        output = self.cli("llm", "run", "-c", "both")
+        self.assertIn("Prepared local", output)
+        self.assertIn("Prepared hf", output)
+        self.assertNotIn("ready at", output)
+        self.assertFalse(self.log.exists())
+        self.assertEqual(snapshot(), before)
         self.cli("llm", "srv", "-l", "small", "--", "both", "team")
         self.assertEqual(json.loads(self.cli("llm", "run", "--dry-run", "both"))
                          ["models"][0]["args"], ["--threads", "2"])
+
+    def test_cache_validates_ports_files_and_adapters(self):
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            port = str(busy.getsockname()[1])
+            self.cli("mcp", "add", "tool", "http://localhost:1/mcp")
+            self.cli("llm", "add", "-L", "-m", "tool", "-p", port, "local", self.model)
+            self.cli("llm", "srv", "s", "local")
+            plan = json.loads(self.cli("llm", "run", "--dry-run", "-c", "s"))["models"][0]
+            self.assertEqual(plan["port"], int(port))
+            self.assertIsNotNone(plan["chat_port"])
+            self.assertIn("already in use", self.cli("llm", "run", "-c", "s", fail=True))
+        output = self.cli("llm", "run", "--cache-only", "s")
+        self.assertIn("127.0.0.1:" + port, output)
+        self.assertNotIn("Bearer", output)
+        self.assertTrue((self.work / "models").is_dir())
+        self.model.unlink()
+        self.assertIn("unavailable", self.cli("llm", "run", "-c", "s", fail=True))
+        self.assertFalse(self.log.exists())
 
     def test_mixed_launch_cleanup(self):
         self.setup_server()

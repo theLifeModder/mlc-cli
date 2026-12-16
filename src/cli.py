@@ -167,7 +167,7 @@ def llm_srv(items, remove, **params):
 
 
 @llm.command("run")
-@click.option("-c", "--cache-only", is_flag=True, help="Prepare models without serving.")
+@click.option("-c", "--cache-only", is_flag=True, help="Prepare the full launch and stop before backend execution.")
 @click.option("--dry-run", is_flag=True, help="Show resolved settings without fetching or running.")
 @click.argument("name")
 def llm_run(**params):

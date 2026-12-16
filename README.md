@@ -110,11 +110,14 @@ A preview shows candidate ports and does not probe the network.
   are passed to `ollama run` during preload. The default keepalive is
   indefinite. Run options do not set inference parameters for other
   clients' subsequent requests.
-- `--cache-only` checks local files and downloads missing Hugging Face
-  GGUF weights without starting inference. For Ollama it calls
-  `ollama pull` against an **already running** daemon. The daemon controls
-  its store. Start it with `OLLAMA_MODELS="$MLC_MODEL_DIR/ollama" ollama serve`
-  to share that cache with MLC. Set `OLLAMA_HOST` for a nondefault daemon.
+- `--cache-only` runs launch preparation for every model, including port
+  checks, backend discovery, local file checks, Hugging Face GGUF downloads,
+  resource checks, MCP configuration and both Bash adapters. Each adapter
+  stops just before executing its backend. No daemon, preload or chat
+  listener starts. Saved settings stay intact and no existing Ollama daemon
+  is needed. Downloads performed internally by `ollama run` still happen on
+  the first real run. Backend-specific options are checked by the engine
+  only when it runs. Use `--dry-run` for a preview without preparation.
 - The model directory defaults to `~/.cache/mlc/models`.
 
 ```bash
