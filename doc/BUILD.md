@@ -15,9 +15,9 @@ in commits.
 - [x] Model resolution, port allocation, cache preparation and backend scripts.
 - [x] Process supervision, resource monitoring and MCP integration.
 - [x] Interactive lookup and display helpers.
-- [ ] Integration tests and user documentation.
+- [x] Integration tests and user documentation.
 
-The first open item is the next checkpoint. The original Bash-controller
+The main implementation is complete. See the checkpoint index for validation. The original Bash-controller
 proposal in src/cmds/STRUCTURE.md is superseded by the user's Python design.
 The existing ts framework, its independent unittest suite and mlcp are
 separate development tools. This task covers the main program only.
@@ -148,3 +148,8 @@ verified GitHub commit for the user.
   session cleanly. In a fresh venv, pip check and all 18 application tests
   passed with loopback sockets enabled. Finalize documentation and verify
   the pushed tree and combined suites.
+- 6bc79f1 finalized signal handling, process accounting and resource tests.
+  The root README now documents setup, usage, cache requirements, security
+  and limits. src/cmds/STRUCTURE.md maps responsibilities to actual files.
+  Validate new changes with the three commands under Development in README.md.
+  macOS hardware and third-party production MCP endpoints remain untested.
