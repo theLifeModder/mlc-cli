@@ -194,6 +194,95 @@ and do not measure GPU VRAM or prevent all out-of-memory conditions.
 Warnings are rate-limited. On shutdown MLC signals the process groups it
 started, allows three seconds for termination and kills remaining members.
 
+## Design
+
+MLC has two jobs. It keeps a reusable description of a serving setup, and
+it runs that setup on demand. A **model** describes the weights and their
+source. A **launcher** describes how to run one model, including its engine,
+port, option sets and MCP connections. Several launchers can use the same
+model with different settings. A **server** names a composition of launchers,
+launcher groups and local files. One invocation can manage many small
+processes across both llama-server and Ollama.
+
+A saved server is a set of references. At launch, MLC resolves membership
+and applies overrides for that run. Editing a group or server leaves each
+member's settings intact. The same relationships should be navigable from a
+shell script, a human-readable lookup or the interactive terminal.
+
+The controller owns the flow of work. A lookup needs storage and a display
+helper. Interactive lookup also needs a terminal session. A launch needs a
+plan, model files, engine adapters and a resource monitor. Only the helpers
+needed by the selected operation should run. The monitor warns under pressure
+and can shut down the session's own processes to protect the host.
+
+**Preview, preparation and serving** share a plan. A preview explains the
+plan. Cache-only follows the launch path up to the point where each backend
+would begin processing the command, preserving saved configuration. Serving
+continues past that point and supervises the running processes.
+
+Model information should retain the publisher's wording, units and hardware
+requirements. Local files can lack a known source or have a new name.
+Incomplete metadata is valid. A missing description should never prevent
+a local model from running.
+
+## Implementation
+
+1. The `mlc`, `llm` and `mcp` entry points select a command. Python and
+   Click in [src/cli.py](src/cli.py) parse flags and operands into a request.
+   [src/controller.py](src/controller.py) chooses the operation, scopes
+   storage access and returns results. Each command has its own handler in
+   [src/cmds/](src/cmds/STRUCTURE.md).
+2. [src/storage.py](src/storage.py) uses the same Python engine as the
+   [Click database API](data/API/README.md). Each object type has a file
+   under `data/tables/`. A record occupies one line in a fixed field order.
+   The field separator is ` <:_:> `. A list is one field formatted as
+   `:first::second:` or `::` when empty. Both option tables contain an ID
+   and one option list. The API resolves related IDs across tables for dotted
+   lookups. Directory locks and atomic file replacement protect updates.
+3. [lib/models/](lib/models/) resolves references, options, model locations
+   and ports. It builds argument lists from known command formats. Stored
+   commands are never evaluated as shell code. The controller releases its
+   database lock before downloads and process supervision.
+4. [lib/backends/](lib/backends/) owns the Bash interfaces to llama-server
+   and Ollama. Both modes call the same adapters with the resolved arguments
+   and environment. Cache-only stops before `exec`. For serving, Python
+   manages child lifetimes and readiness checks. [lib/mcp/](lib/mcp/)
+   provides an optional authenticated chat endpoint for connected tools.
+5. [lib/resources/](lib/resources/) selects a Linux or macOS provider and
+   measures the host and child process trees. Linux also checks container
+   limits. [lib/display/](lib/display/) formats plain text and JSON.
+   [lib/terminal/](lib/terminal/) separates navigation, drawing and the
+   lifetime of a curses session.
+6. The development tools stay independent of the runtime. The reusable
+   [ts framework](lib/infra/ts/README.md) lives entirely under `lib/infra/ts/`
+   so it can become a separate project. The project-only `mlcp` utility is
+   planned for simple test and version commands. Independent Python tests
+   check the framework and MLC alongside tests written in the framework.
+
+### Testing conventions
+
+`ts test` uses Python for discovery and scheduling and Bash for test scripts.
+Keep test scripts in `test/unit-tests/` and group and conditional definitions
+in `test/groups.json` and `test/runwhen.json`. A `testgroup` shebang marks a
+file group. Such groups can nest and can appear in JSON groups. IDs should
+be unique. Duplicates warn, a failure does not stop the group and `with`
+runs concurrently. Each test gets a child shell. The default working
+directory is temporary and lives under `test/`.
+
+Assertions accept Bash strings and variables, `'+ command +'` operands and
+operators such as `'- == -'`. A single command passes on exit zero. True
+strings are `true`, `one` and `1`, ignoring case. Equality compares text and
+ordering compares numbers. A false assertion records failure and returns
+zero so the script can continue. A type or syntax error returns nonzero.
+Every assertion must pass. A nonzero script exit fails a test. Without
+assertions the standalone word `fail` on stdout also fails it.
+
+Each session prints a receipt with a result per test and appends it to
+`~/ts/out/sessiondata.log`. Tests and file groups can add files with
+`toutput`. Future work includes Click for the expanded ts CLI, fixtures
+and dedicated environment shells using the configured working directory.
+See [the testing design](doc/TESTING.md) for the longer-term plans.
+
 ## Development
 
 ```bash

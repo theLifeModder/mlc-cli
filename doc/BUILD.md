@@ -5,7 +5,12 @@
 Use the latest main branch on theLifeModder/mlc-cli. Read this file first,
 then doc/README.md for user workflows, doc/TABLES.md and data/API/schema.json
 for the fixed database format. Push each working increment to main, updating
-this checklist and verifying a fast-forward. Keep the current version until
+this checklist and verifying a fast-forward. Write descriptive commit
+subjects and explain the behavior changed and checks run in each body.
+Keep the root README's **Design** and **Implementation** sections current
+whenever the user gives new design or implementation information. Record
+intent and program flow under Design, concrete module contracts and
+implementation decisions under Implementation. Mark deferred work clearly. Keep the current version until
 asked to change it. Use isolated data for tests. No production data belongs
 in commits.
 
