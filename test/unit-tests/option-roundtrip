@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+export MLC_DATA_DIR
+MLC_DATA_DIR=$(mktemp -d "$PWD/options.XXXXXX")
+api="$TS_PROJECT_DIR/data/API/db.py"
+export MLC_SCHEMA="$TS_PROJECT_DIR/data/API/schema.json"
+touch "$MLC_DATA_DIR/llargs.db"
+
+python3 "$api" add llargs '{"id":"demo","option_arg":["--threads 4","--verbose"]}'
+tae '+ cat "$MLC_DATA_DIR/llargs.db" +' 'demo <:_:> :--threads 4::--verbose:'
+tae '+ python3 "$api" get llargs demo option_arg +' '["--threads 4", "--verbose"]'

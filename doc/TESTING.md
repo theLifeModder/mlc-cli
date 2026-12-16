@@ -1,5 +1,11 @@
 # MLC TESTING FRAMEWORK
 
+See the [ts test guide](../lib/infra/ts/README.md) for the current implementation.
+From the MLC project root, run `lib/infra/ts/ts test framework database`
+to exercise the runner and the database API. To compare each case with
+Python unittest, run `python3 lib/infra/ts/compare.py framework database`.
+The notes below also describe planned features.
+
 ## OVERVIEW
 
 This is a custom framework that Has never been used 

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+export MLC_DATA_DIR
+MLC_DATA_DIR=$(mktemp -d "$PWD/mcps.XXXXXX")
+api="$TS_PROJECT_DIR/data/API/db.py"
+export MLC_SCHEMA="$TS_PROJECT_DIR/data/API/schema.json"
+touch "$MLC_DATA_DIR"/{mcps,mcpgrps}.db
+
+python3 "$api" add mcps.db '{"id":"docs","url":"https://example.org/mcp"}'
+python3 "$api" add mcpgrps.db '{"id":"tools","mcp-id":["docs"]}'
+query=objects.mcp-server-groups.tools.mcp-servers.docs.url
+tassert '+ python3 "$api" query "$query" +' '- == -' 'https://example.org/mcp'

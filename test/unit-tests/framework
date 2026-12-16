@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run the portable suite in its own project. Keep only the outer receipt in HOME.
+set -eu
+tool="$TS_PROJECT_DIR/lib/infra/ts"
+export HOME
+HOME=$(mktemp -d "$PWD/framework.XXXXXX")
+status=0
+TS_TESTS_DIR="$tool/test/unit-tests" "$tool/ts" test framework > "$HOME/receipt" || status=$?
+cat "$HOME/receipt"
+tae "$status" 0
+ta '+ cmp "$HOME/receipt" "$HOME/ts/out/sessiondata.log" +'

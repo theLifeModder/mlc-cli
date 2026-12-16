@@ -1,0 +1,9 @@
+{
+  "groups": [
+    {
+      "id": "database",
+      "fixture": "none",
+      "tests": ["option-roundtrip", "mcp-lookup"]
+    }
+  ]
+}
