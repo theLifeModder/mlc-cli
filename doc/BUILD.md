@@ -123,3 +123,7 @@ verified GitHub commit for the user.
 - Model planning and Bash adapters are ready for the supervisor. Wire llm run
   into the controller as the supervisor lands. Cache-only for Ollama uses
   the running daemon's configured model directory.
+- d4f0e87 delivered the plan builder, cache resolver and two Bash adapters.
+- lib/resources now supplies Monitor.check(pids) for supervised sessions.
+  Call it before each spawn and on every wait. Synthetic warning and
+  critical pressure checks passed. Darwin still requires a live macOS test.
