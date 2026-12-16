@@ -3,7 +3,18 @@
     {
       "id": "database",
       "fixture": "none",
-      "tests": ["option-roundtrip", "mcp-lookup"]
+      "tests": [
+        "option-roundtrip",
+        "mcp-lookup"
+      ]
+    },
+    {
+      "id": "cli",
+      "tests": [
+        "edit-options",
+        "group-edits",
+        "mcp-inheritance"
+      ]
     }
   ]
 }

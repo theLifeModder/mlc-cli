@@ -139,3 +139,7 @@ verified GitHub commit for the user.
   ports closed on Ctrl-C. The temporary Ollama CPU setup used llama-server
   beside the ollama binary. A real Hugging Face cache-only run uncovered
   an offline snapshot bug. The fix passed online then HF_HUB_OFFLINE=1.
+- 4ca6ce9 fixed GGUF cache reuse and shard resolution. Paired ts and
+  unittest application checks now cover option editing (including a bare
+  "-c 4096" option), atomic group edits, anonymous files and inherited MCP
+  settings. Run python3 lib/infra/ts/compare.py framework database cli.

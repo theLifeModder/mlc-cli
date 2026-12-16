@@ -40,6 +40,6 @@ class Models(unittest.TestCase):
             allocate(plans, check=False)
 
     def test_only_fixed_backend_commands(self):
-        for value in ("echo bad", "ollama run abc ; touch file", "llama-server -m a"):
+        for value in ("echo bad", "ollama run abc ; touch file", "llama-server -m a --host 0.0.0.0"):
             with self.assertRaises(ValueError):
                 Model.parse(value)

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/cli.bash"
+mcp add one https://example.org/one
+mcp add two https://example.org/two
+mcp grp tools one
+llm add -m two -O a model
+llm srv -m tools demo a
+mcp grp tools two
+ta '+ ! mcp grp tools unknown +'
+ta '+ mlc lookup -jr objects.servers.demo | grep -q example.org/two +'
+ta '+ llm run --dry-run demo | grep -q example.org/one +'
+ta '+ llm run --dry-run demo | grep -q example.org/two +'

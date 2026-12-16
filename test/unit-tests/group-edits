@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/cli.bash"
+llm add -O a repo:tag
+llm add -H b owner/model:Q4_K_M
+ta '+ ! llm grp g a +'
+llm grp -c g a
+llm grp g b
+tae '+ mlc lookup launcher-groups.g.launcher-id | wc -l +' 2
+llm grp -c g b
+touch local.gguf
+llm srv -- s a g local.gguf
+ta '+ ! llm srv --rm a unknown s +'
+ta '+ mlc lookup servers.s.launcher-id | grep -q a +'
+llm srv --rm a s
+ta '+ llm run --dry-run s | grep -q local.gguf +'
+ta '+ llm run --dry-run s | grep -q owner/model +'

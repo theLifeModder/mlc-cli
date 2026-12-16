@@ -72,26 +72,47 @@ def mcp_grp(name, members):
     send("mcp grp", name=name, members=members)
 
 
-@llm.command(context_settings={"ignore_unknown_options": True})
+class OptionSetCommand(click.Command):
+    def parse_args(self, ctx, args):
+        # A quoted backend string such as "-c 4096" is a single positional
+        # operand, even when its first flag collides with our own short flags.
+        normalized = []
+        tokens = iter(args)
+        for token in tokens:
+            if token == "--":
+                normalized.extend([token, *tokens])
+                break
+            if token in ("-a", "--add", "-r", "--remove", "-c", "--create", "--id"):
+                normalized.append(token)
+                value = next(tokens, None)
+                if value is not None:
+                    normalized.append(value)
+            elif (token.startswith("-") and (" " in token or "::" in token)
+                  and not token.startswith(("--add=", "--remove=", "--id="))):
+                normalized.append("--literal=" + token)
+            else:
+                normalized.append(token)
+        return super().parse_args(ctx, normalized)
+
+
+@llm.command(cls=OptionSetCommand, context_settings={"ignore_unknown_options": True})
+@click.option("--literal", multiple=True, hidden=True)
 @click.option("-c", "--create", type=click.Choice(["l", "o"]), help="l = llama-server, o = Ollama")
 @click.option("-a", "--add", multiple=True, metavar="OPTIONS")
 @click.option("-r", "--remove", multiple=True, metavar="OPTIONS")
 @click.option("--id", "name")
 @click.argument("items", nargs=-1, type=click.UNPROCESSED)
-def arg(create, add, remove, name, items):
+def arg(create, add, remove, name, items, literal):
     """Create or edit an option set. Use [OPTIONS] ID or -a/-r OPTIONS --id ID."""
     if name is None and items:
         *items, name = items
+    items = [*literal, *items]
     if not name or len(items) > 1 or len(add) > 1 or len(remove) > 1 or (items and (add or remove)):
         raise click.UsageError("Supply an ID and either one option string or one -a and/or -r")
     if not (create or items or add or remove):
         raise click.UsageError("Supply options to add or remove")
     send("llm arg", name=name, create=create, add=next(iter(add or items), None),
          remove=next(iter(remove), None))
-
-
-def main(name):
-    {"llm": llm, "mcp": mcp}.get(name, mlc)(prog_name=name)
 
 
 def settings(function):
@@ -152,3 +173,7 @@ def llm_srv(items, remove, **params):
 def llm_run(**params):
     """Launch a saved server and supervise its models until stopped."""
     send("llm run", **params)
+
+
+def main(name):
+    {"llm": llm, "mcp": mcp}.get(name, mlc)(prog_name=name)

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/cli.bash"
+llm arg -c l '-c 4096::--threads 6' cpu
+mlc llm arg -a '--alias "two words"' -r '-c 4096' --id cpu
+ta '+ ! llm arg -r "--threads 6" "--foo" cpu +'
+ta '+ ! llm arg -c o cpu +'
+ta '+ mlc lookup -j objects.llargs.cpu.option_arg | grep -q -- "--threads 6" +'
+ta '+ mlc lookup llargs.cpu | grep -q "two words" +'

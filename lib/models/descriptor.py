@@ -34,12 +34,12 @@ class Model:
         if len(parts) == 3 and parts[:2] == ["ollama", "run"]:
             model = cls("ollama", parts[2], port, parts[2].startswith("hf.co/"))
         elif (len(parts) in (3, 5) and parts[0] == "llama-server"
-              and parts[1] in ("--model", "--hf-repo") and port is None):
+              and parts[1] in ("-m", "--model", "-hf", "--hf-repo") and port is None):
             if len(parts) == 5:
                 if parts[3] != "--port":
                     raise ValueError("Unexpected launcher parameters")
                 port = int(parts[4])
-            model = cls("llama-server", parts[2], port, parts[1] == "--hf-repo")
+            model = cls("llama-server", parts[2], port, parts[1] in ("-hf", "--hf-repo"))
         else:
             raise ValueError("Unrecognized launch-cmd, expected an MLC launcher")
         if not model.source or model.source.startswith("-") or (port is not None and not 1 <= port <= 65535):

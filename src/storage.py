@@ -14,10 +14,11 @@ class Store:
         schema = Path(os.getenv("MLC_SCHEMA", ROOT / "data/API/schema.json")).expanduser()
         self.db = Database(folder, schema)
         self.types = {name: table for name, table in self.db.aliases.items() if name != "olrgs"}
-        if not folder.exists() or not any(folder.glob("*.db")):
-            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            for table in self.db.layouts:
-                self.db.open_table_path(table).touch(mode=0o600, exist_ok=True)
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with self.db.lock(True):
+            if not any(folder.glob("*.db")):
+                for table in self.db.layouts:
+                    self.db.open_table_path(table).touch(mode=0o600, exist_ok=True)
 
     @contextmanager
     def transaction(self, write=False):
