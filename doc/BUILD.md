@@ -13,7 +13,7 @@ in commits.
 - [x] CLI, controller, display, named arguments, MCP records and queries.
 - [x] Launchers, groups, server membership and overrides.
 - [x] Model resolution, port allocation, cache preparation and backend scripts.
-- [ ] Process supervision, resource monitoring and MCP integration.
+- [x] Process supervision, resource monitoring and MCP integration.
 - [ ] Interactive lookup and display helpers.
 - [ ] Integration tests and user documentation.
 
@@ -127,8 +127,8 @@ verified GitHub commit for the user.
 - lib/resources now supplies Monitor.check(pids) for supervised sessions.
   Call it before each spawn and on every wait. Synthetic warning and
   critical pressure checks passed. Darwin still requires a live macOS test.
-- 5d48655 implemented resource checks. The foreground supervisor and llm run
-  are now wired in. Three launch tests pass against HTTP stand-ins (allow
-  loopback sockets). Next implement lib/mcp/config.py and the companion chat
-  service. Replace the temporary MCP guard in check_backends and call
-  start_chat(session, plan, work) after the backend becomes ready.
+- 5d48655 implemented the resource guard. 93e7d3c added llm run, health
+  checks, Ollama preload and process-group cleanup.
+- lib/mcp now starts an authenticated companion only on plans with MCP
+  references. Four launch integration tests pass with loopback allowed.
+  The next checkpoint is the interactive object browser.

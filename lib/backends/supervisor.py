@@ -87,6 +87,9 @@ class Session:
             self.start(plan.name, ["bash", BACKENDS / "llama-server.sh", model, port, *plan.args])
             self.wait_ready(plan.port, "/health")
         print(f"{plan.name} ready at http://127.0.0.1:{port}", flush=True)
+        if plan.endpoints:
+            from lib.mcp.config import start_chat
+            start_chat(self, plan, work)
 
     def stop(self):
         groups = {p.pid for p in self.processes}
@@ -134,7 +137,9 @@ def supervise(plans, sources):
 
 def check_backends(plans):
     if any(plan.endpoints for plan in plans):
-        raise RuntimeError("MCP chat adapter pending. Inspect the configuration with --dry-run.")
+        from importlib.util import find_spec
+        if not all(find_spec(pkg) for pkg in ("aiohttp", "mcp")):
+            raise RuntimeError("MCP chat requires aiohttp and mcp from requirements.txt")
     required = {"bash", *(plan.model.backend for plan in plans)}
     missing = sorted(name for name in required if not shutil.which(name))
     if missing:

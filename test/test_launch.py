@@ -104,3 +104,59 @@ class LauncherTests(unittest.TestCase):
         for pid, *_ in self.events():
             with self.assertRaises(ProcessLookupError):
                 os.kill(pid, 0)
+
+    def test_mcp_authorization_and_roundtrip(self):
+        import http.client
+        import threading
+        from http.server import HTTPServer
+        from support.mcp_endpoint import Endpoint
+        with HTTPServer(("127.0.0.1", 0), Endpoint) as server:
+            server.calls = 0
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                self.cli("mcp", "add", "math", f"http://127.0.0.1:{server.server_port}/mcp")
+                self.cli("mcp", "grp", "tools", "math")
+                self.cli("llm", "add", "-L", "local", self.model)
+                self.cli("llm", "srv", "-m", "tools", "chat", "local")
+                log = self.work / "console"
+                with log.open("w") as console:
+                    child = subprocess.Popen([ROOT / "llm", "run", "chat"], cwd=self.work,
+                                             env=self.env, stdout=console, stderr=console)
+                    try:
+                        end = time.monotonic() + 13
+                        while time.monotonic() < end and child.poll() is None:
+                            if "Bearer key file " in log.read_text():
+                                break
+                            time.sleep(0.1)
+                        self.assertIn("Bearer key file ", log.read_text())
+                        key = Path(log.read_text().split("Bearer key file ")[1].splitlines()[0])
+                        port = int(key.stem.split("-")[-1])
+                        client = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                        client.request("GET", "/tools")
+                        denied = client.getresponse()
+                        self.assertEqual(denied.status, 401)
+                        denied.read()
+                        headers = {"Authorization": "Bearer " + key.read_text(),
+                                   "Content-Type": "application/json"}
+                        for allow in (False, True):
+                            if allow:
+                                headers["X-MLC-Allow-Tools"] = "yes"
+                            client.request("POST", "/v1/chat/completions",
+                                           json.dumps({"messages": [{"role": "user", "content": "7"}]}),
+                                           headers)
+                            response = client.getresponse()
+                            body = response.read()
+                            self.assertEqual(response.status, 200, log.read_text() + repr(body))
+                            answer = json.loads(body)["choices"][0]["message"]
+                            self.assertEqual(server.calls, int(allow))
+                            if allow:
+                                self.assertIn("14", answer["content"])
+                            else:
+                                self.assertIn("tool_calls", answer)
+                        client.close()
+                    finally:
+                        child.terminate()
+                        child.wait(timeout=8)
+                    self.assertFalse(key.exists())
+            finally:
+                server.shutdown()
