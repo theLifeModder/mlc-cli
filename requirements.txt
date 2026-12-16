@@ -1,0 +1,5 @@
+-r data/API/requirements.txt
+psutil>=5.9,<8
+huggingface-hub>=0.25,<2
+mcp>=1.12,<2
+aiohttp>=3.10,<4

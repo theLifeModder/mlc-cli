@@ -1,0 +1,31 @@
+"""Route a parsed command and bound the lifetime of its storage transaction."""
+from dataclasses import dataclass
+
+from lib.display.format import render
+from src.cmds.llm.arg import arg
+from src.cmds.mcp.add import add as mcp_add
+from src.cmds.mcp.grp import grp as mcp_grp
+from src.storage import Store
+
+
+@dataclass(frozen=True)
+class Request:
+    action: str
+    params: dict
+
+
+WRITERS = {"llm arg": arg, "mcp add": mcp_add, "mcp grp": mcp_grp}
+
+
+def dispatch(request):
+    action, params = request.action, request.params
+    if action == "lscmds":
+        return "\n".join(f"{name:<20} {desc}" for name, desc in params["commands"])
+    store = Store()
+    if action == "lookup":
+        with store.transaction():
+            value = store.lookup(params["query"], params["recursive"])
+        return render(value, params["as_json"])
+    with store.transaction(write=True):
+        result = WRITERS[action](store, **params)
+    return render(result)
