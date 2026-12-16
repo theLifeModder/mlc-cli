@@ -34,12 +34,12 @@ class Session:
     def interrupt(self, number, frame):
         self.interrupted = number
 
-    def check(self, force=False):
+    def check(self, force=False, client=None):
         if self.interrupted:
             raise KeyboardInterrupt
         for process, label in self.processes.items():
             code = process.poll()
-            if code is not None:
+            if code is not None and process is not client:
                 raise RuntimeError(f"{label} exited unexpectedly (status {code})")
         self.guard.check([p.pid for p in self.processes], force=force)
 
@@ -62,19 +62,18 @@ class Session:
     def preload(self, label, command):
         client = self.start(label, command)
         # A preload client should exit successfully, unlike a daemon.
-        del self.processes[client]
         try:
             deadline = time.monotonic() + self.timeout
             while client.poll() is None:
-                self.check()
+                self.check(client=client)
                 if time.monotonic() > deadline:
                     raise RuntimeError(f"{label} timed out")
                 time.sleep(0.15)
             if client.returncode:
                 raise RuntimeError(f"{label} failed (status {client.returncode})")
         finally:
-            if client.poll() is None:
-                self.processes[client] = label
+            if client.poll() is not None:
+                del self.processes[client]
 
     def launch(self, plan, model, work):
         port = str(plan.port)
@@ -128,6 +127,10 @@ def supervise(plans, sources):
                 while True:
                     session.check()
                     time.sleep(0.25)
+            except KeyboardInterrupt:
+                if not session.interrupted:
+                    raise
+                print("Stopping MLC session", flush=True)
             finally:
                 session.stop()
     finally:

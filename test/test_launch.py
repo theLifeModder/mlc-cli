@@ -80,6 +80,7 @@ class LauncherTests(unittest.TestCase):
         finally:
             child.send_signal(signal.SIGTERM)
             out, err = child.communicate(timeout=8)
+        self.assertEqual(child.returncode, 0, out + err)
         self.assertTrue(self.log.exists(), out + err)
         calls = self.events()
         self.assertEqual(len(calls), 3, out + err)

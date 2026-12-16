@@ -143,3 +143,8 @@ verified GitHub commit for the user.
   unittest application checks now cover option editing (including a bare
   "-c 4096" option), atomic group edits, anonymous files and inherited MCP
   settings. Run python3 lib/infra/ts/compare.py framework database cli.
+- e3ef044 paired the main CLI tests. The resource supervisor now includes
+  transient Ollama clients in RSS reporting and ends a signal-requested
+  session cleanly. In a fresh venv, pip check and all 18 application tests
+  passed with loopback sockets enabled. Finalize documentation and verify
+  the pushed tree and combined suites.
