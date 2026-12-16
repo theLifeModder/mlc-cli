@@ -1,15 +1,113 @@
-# Main application handoff
+# MLC implementation handoff
 
-Work is on main. The command specification is in doc/README.md. The current
-design uses separate Python CLI, controller and storage modules, per-command
-handlers, Bash backend adapters and focused helpers in lib/.
+## Resume here
 
-- [x] Shared table engine and application store. The database API smoke test and isolated create, replace and traversal checks pass.
-- [ ] Command parsing, dispatch, saved configurations and text/JSON lookup.
-- [ ] Model resolution, cache preparation and backend scripts.
+Use the latest main branch on theLifeModder/mlc-cli. Read this file first,
+then doc/README.md for user workflows, doc/TABLES.md and data/API/schema.json
+for the fixed database format. Push each working increment to main, updating
+this checklist and verifying a fast-forward. Keep the current version until
+asked to change it. Use isolated data for tests. No production data belongs
+in commits.
+
+- [x] Shared table engine and application store (00e9ef6). Database API smoke test and isolated create, replace and traversal checks pass.
+- [ ] CLI, controller, display, named arguments, MCP records and queries.
+- [ ] Launchers, groups, server membership and overrides.
+- [ ] Model resolution, port allocation, cache preparation and backend scripts.
 - [ ] Process supervision, resource monitoring and MCP integration.
 - [ ] Interactive lookup and display helpers.
 - [ ] Integration tests and user documentation.
 
-Tests must use temporary table copies. Neither model backend is installed in
-the current cloud environment. Check launch behavior with test executables.
+The first open item is the next checkpoint. The original Bash-controller
+proposal in src/cmds/STRUCTURE.md is superseded by the user's Python design.
+The existing ts framework, its independent unittest suite and mlcp are
+separate development tools. This task covers the main program only.
+
+## Components and contracts
+
+1. **Shell entry points.** bin/mlc is a small executable that finds the repo
+   from its own path. Direct llm and mcp invocations are equivalent to
+   mlc llm and mlc mcp. Allow symlink use from other working directories.
+2. **Parsing.** src/cli.py owns Click commands, flags, positional data,
+   argument validation and help. Pass a structured request to src/controller.py.
+   Only the controller chooses which application handlers and helpers to run.
+   The controller formats successes, routes interactive requests and makes
+   failures readable on stderr with a nonzero exit. Print lscmds with one
+   line per command. Load terminal and monitoring dependencies on demand.
+3. **Storage.** src/storage.py exposes Store over data/API/database.py and
+   storage.py. Hold a single directory transaction around multi-table reads
+   and changes. Validate references before writing. Keep the original
+   launcher header, one record per line and every field in schema order.
+   Never run text from a database as a shell command. Only the API touches
+   table contents. MLC_DATA_DIR overrides the data/tables directory.
+4. **Commands.** Use one Python handler per command under src/cmds/llm/
+   (arg, add, grp, srv, run) and src/cmds/mcp/ (add, grp). Put shared
+   list parsing, ID validation, reference checks and deduplication in a
+   common helper. Keep order and spaces in option strings. Split list
+   arguments on double colons. Create l or o option sets, edit them by ID
+   with one add and/or remove clause, or append a bare option string.
+   Save HTTP(S) MCP URLs and allow group creation and extension.
+5. **Launchers.** Use -L for llama-server, -O for Ollama, -H for Hugging
+   Face. HF alone selects llama-server unless --owner selects Ollama.
+   Combine HF with either explicit engine. Store model, repository, owner,
+   launch and information commands and option/MCP IDs in launchers.db.
+   Persist an explicit port in the launch descriptor. Decode only known
+   layouts and pass an argv vector to fixed scripts. A launcher may store
+   MCP IDs only. Resolve MCP groups to their members there.
+6. **Composition.** llm grp --create creates or replaces membership. Without
+   it extend an existing group. llm srv accepts direct launchers, groups
+   and anonymous local model files. Support llm srv --rm ID... SERVER.
+   Expand references at run time. Higher nonempty settings replace lower
+   settings by category (server, then launcher group, then launcher).
+   Do not change child records. Resolve MCP group membership dynamically
+   for groups and servers. Validate ambiguous IDs, missing members, file
+   paths and port conflicts before spawning.
+7. **Model planning.** lib/models/ owns model references, safe shlex
+   tokenization, port allocation and effective plans. Prefer explicit
+   ports, otherwise assign available loopback ports. Use MLC_MODEL_DIR for
+   caches. For Hugging Face GGUF models select a quantization, cache its
+   files including shards and load by path. Local files use llama-server.
+   Cache-only must not start inference servers. Use ollama pull against
+   an existing daemon for Ollama cache-only. Report this dependency.
+8. **Backend execution.** lib/backends/llama-server.sh and ollama.sh are
+   the only shell adapters to the engines. Pass arrays without eval.
+   Start one private loopback daemon per Ollama model with OLLAMA_HOST
+   and OLLAMA_MODELS. Wait for readiness before a noninteractive ollama
+   run preload. Probe llama-server /health. Print the effective endpoints,
+   support a preview without launching and stay in the foreground while
+   supervising the children. Clean up the entire session on Ctrl-C,
+   termination, startup failure or unexpected child exit.
+9. **Resource protection.** lib/resources/ selects the OS memory provider.
+   Use psutil for process trees, RSS, CPU and available memory. Account for
+   Linux container memory limits. Warn before the critical threshold and
+   stop only owned process groups under critical pressure. Support a memory
+   budget, graceful termination, bounded escalation and cleanup of helpers.
+   Use Unix process groups on Linux/macOS, WSL for Windows. Never stop an
+   existing external daemon. Keep resource checks active during startup.
+10. **MCP.** lib/mcp/ handles attached HTTP endpoints. Ollama has no native
+    MCP flag and llama-server's current native config expects stdio. Use
+    a dedicated optional loopback chat adapter for configured models with
+    the MCP Python client and backend OpenAI-compatible chat endpoints.
+    Keep raw inference endpoints available. Advertise only configured
+    tools, require explicit authorization for calls, bound tool rounds
+    and protect the companion endpoint. No tool execution during cache-only.
+11. **Presentation.** lib/display/ owns human and JSON rendering. Support
+    objects.TYPE.ID paths, related type/member paths, collections, individual
+    fields, recursive expansion, -j and -r. lib/terminal/ separates interactive
+    state, terminal drawing and session control. Start with Objects, then
+    All IDs or By Type. Support nested expandable items, mouse and keyboard,
+    scrolling, resize and terminal restoration. Use the gray theme with
+    outlined buttons, red unvisited, orange visited and green detail text.
+
+## Verification and delivery
+
+Run bash data/API/test.sh and python3 lib/infra/ts/compare.py framework
+database. Add CLI-level tests for creation, editing, traversal, precedence,
+both engine paths, cache-only, isolation and errors. Use temporary tables,
+small fake backend executables with loopback health endpoints, actual
+process cleanup checks, synthetic resource readings, MCP protocol tests
+and a pseudo-terminal session. Cover real model inference only where a
+backend and small model are available. Neither engine is installed in the
+current cloud environment. Explicitly state any unverified live integrations.
+Add a root README with dependencies, examples, data and model directories,
+MCP usage and limits, startup, resource thresholds and teardown. Leave a
+verified GitHub commit for the user.
