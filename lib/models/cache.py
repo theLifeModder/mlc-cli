@@ -53,6 +53,13 @@ def environment():
                 LLAMA_CACHE=str(model_dir() / "llama"))
 
 
+def local_path(source):
+    path = Path(source).expanduser()
+    if not path.is_file() and not path.is_absolute():
+        path = model_dir() / path
+    return path
+
+
 def prepare(plans):
     directory = model_dir()
     directory.mkdir(parents=True, exist_ok=True)
@@ -67,9 +74,7 @@ def prepare(plans):
             if model.hf:
                 path = download(model.source, directory / "huggingface")
             else:
-                path = Path(model.source).expanduser()
-                if not path.is_file() and not path.is_absolute():
-                    path = directory / path
+                path = local_path(model.source)
             if not path.is_file():
                 raise ValueError(f"Model file unavailable: {path}")
             # Split GGUF models locate sibling shards by snapshot filename.

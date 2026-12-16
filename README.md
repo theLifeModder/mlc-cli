@@ -137,6 +137,8 @@ mlc lookup objects
 mlc lookup -j objects.launchers
 mlc lookup launchers.local.port
 mlc lookup -j models
+mlc lookup launchers.local.model-id.size-bytes
+mlc lookup -j models.local
 mlc lookup objects.servers.mixed.launcher-groups.pair.launchers.local.model-name
 mlc lookup -r launcher-groups.pair
 mlc lookup -i
@@ -250,6 +252,15 @@ a local model from running.
    assigning numbers to the remaining records. The [model table](doc/TABLES.md#modelsdb)
    stores descriptions, lists of strengths and types, sizes, technical
    specifications, download URLs and machine requirements.
+   [The catalog](lib/models/catalog.py) reuses a model record for the same
+   source across ports and option sets. Its ID normally comes from the first
+   launcher. Anonymous files get a generated ID. `launchers.ID.model-id`
+   gives the actual ID. Use `launchers.ID.model-id.description` for its
+   description. Older launchers acquire links on their next preparation.
+   [Metadata readers](lib/models/metadata/) inspect GGUF headers, shard
+   sizes and local Ollama manifests without loading tensors or starting a
+   daemon. Registration, preparation and successful Ollama preloads can
+   fill in details as files become available.
 3. [lib/models/](lib/models/) resolves references, options, model locations
    and ports. It builds argument lists from known command formats. Stored
    commands are never evaluated as shell code. The controller releases its

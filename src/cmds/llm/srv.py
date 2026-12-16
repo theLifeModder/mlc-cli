@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from lib.models.catalog import register
+from lib.models.descriptor import Model
 from src.cmds.common import apply_settings, configuration, identifier, split
 
 
@@ -33,4 +35,6 @@ def srv(store, name, members, remove, **settings):
             if key not in row[field]:
                 row[field].append(key)
         apply_settings(row, configuration(store, **settings))
+        for path in row["modelfile"]:
+            register(store, Model("llama-server", path))
     return store.save("servers", row, replace=True)

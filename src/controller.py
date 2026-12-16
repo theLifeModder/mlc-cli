@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from lib.display.format import render
+from lib.models.catalog import refresh_saved
 from src.cmds.llm.arg import arg
 from src.cmds.llm.add import add as llm_add
 from src.cmds.llm.grp import grp as llm_grp
@@ -38,4 +39,6 @@ def dispatch(request):
         return render(value, params["as_json"])
     with store.transaction(write=True):
         result = WRITERS[action](store, **params)
+    if action in {"llm add", "llm srv"} and not params.get("remove"):
+        refresh_saved(store, action, result)
     return render(result)

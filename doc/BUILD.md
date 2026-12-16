@@ -129,8 +129,13 @@ verified GitHub commit for the user.
   sections. The API now migrates legacy launcher rows, assigns stable ports
   and supports a scalar model-id link to the eighth table, models.db.
   API smoke checks and 23 tests passed. Port probes allow prompt restarts
-  after TIME_WAIT. Next, populate models on registration and enrich them
-  from local files and public publisher data outside write locks.
+  after TIME_WAIT.
+- ec92ceb added the schema and port migration. Models are now registered
+  during llm add and for anonymous server files. Model inspection happens
+  outside storage locks, including after Ollama preload. Tests cover GGUF
+  headers with tokenizer arrays first, split files, both Ollama manifest
+  layouts and shared sources. All 26 tests passed. Next, enrich these rows
+  with optional public model listings and verify live sources.
 
 ## Checkpoint index
 

@@ -20,6 +20,8 @@ parsing and orchestration. Bash owns the two backend CLI adapters.
 | `src/storage.py` | Map application lookups and commands to the shared database engine. |
 | `data/API/` | Own schema, serialization, file locking, atomic writes, traversal and the standalone database CLI. |
 | `lib/models/` | Encode launcher descriptors, resolve layered options, assign ports and cache weights. |
+| `lib/models/catalog.py` | Register source identities, share model records and merge metadata. |
+| `lib/models/metadata/` | Inspect model files and source data without loading the model. |
 | `lib/backends/` | Run fixed Bash adapters, check readiness and manage child lifetimes. |
 | `lib/resources/` | Sample process trees and apply limits with Linux and macOS memory providers. |
 | `lib/mcp/` | Configure private chat endpoints and bridge MCP discovery and tool calls. |

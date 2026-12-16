@@ -125,7 +125,7 @@ class Session:
             process.wait()
 
 
-def supervise(plans, sources, *, cache_only=False):
+def supervise(plans, sources, *, cache_only=False, on_loaded=None):
     session = Session(cache_only)
     previous = {sig: signal.signal(sig, session.interrupt)
                 for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
@@ -136,6 +136,8 @@ def supervise(plans, sources, *, cache_only=False):
                     if not cache_only:
                         print(f"Starting {plan.name} with {plan.model.backend}", flush=True)
                     session.launch(plan, sources[plan.model], work)
+                    if not cache_only and on_loaded and plan.model.backend == "ollama":
+                        on_loaded(plan.model)
                 while not cache_only:
                     session.check()
                     time.sleep(0.25)

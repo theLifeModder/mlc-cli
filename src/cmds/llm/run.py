@@ -2,6 +2,7 @@
 import json
 
 from lib.models.cache import prepare
+from lib.models.catalog import prepare_catalog, refresh
 from lib.models.plan import allocate, build, model_dir
 
 
@@ -16,4 +17,6 @@ def run(store, name, cache_only, dry_run):
     from lib.backends.supervisor import check_backends, supervise
     check_backends(plans)
     sources = prepare(plans)
-    supervise(plans, sources, cache_only=cache_only)
+    prepare_catalog(store, plans, sources)
+    supervise(plans, sources, cache_only=cache_only,
+              on_loaded=lambda model: refresh(store, model))
