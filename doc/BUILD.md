@@ -12,7 +12,7 @@ in commits.
 - [x] Shared table engine and application store (00e9ef6). Database API smoke test and isolated create, replace and traversal checks pass.
 - [x] CLI, controller, display, named arguments, MCP records and queries.
 - [x] Launchers, groups, server membership and overrides.
-- [ ] Model resolution, port allocation, cache preparation and backend scripts.
+- [x] Model resolution, port allocation, cache preparation and backend scripts.
 - [ ] Process supervision, resource monitoring and MCP integration.
 - [ ] Interactive lookup and display helpers.
 - [ ] Integration tests and user documentation.
@@ -111,3 +111,15 @@ current cloud environment. Explicitly state any unverified live integrations.
 Add a root README with dependencies, examples, data and model directories,
 MCP usage and limits, startup, resource thresholds and teardown. Leave a
 verified GitHub commit for the user.
+
+## Checkpoint index
+
+- 00e9ef6 extracted the reusable table engine and added the application store.
+- 47939b8 recorded the cross-component design and handoff procedure.
+- 7315925 added the entry points, Click parser, controller, MCP and option
+  handlers, plain output and recursive lookup. Smoke checks used temporary rows.
+- 931b1d3 added launcher descriptors, group and server mutations and override
+  references. Verified group extension, member removal and a nested field read.
+- Model planning and Bash adapters are ready for the supervisor. Wire llm run
+  into the controller as the supervisor lands. Cache-only for Ollama uses
+  the running daemon's configured model directory.
