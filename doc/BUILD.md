@@ -106,8 +106,8 @@ both engine paths, cache-only, isolation and errors. Use temporary tables,
 small fake backend executables with loopback health endpoints, actual
 process cleanup checks, synthetic resource readings, MCP protocol tests
 and a pseudo-terminal session. Cover real model inference only where a
-backend and small model are available. Neither engine is installed in the
-current cloud environment. Explicitly state any unverified live integrations.
+backend and small model are available. The cloud image has no preinstalled model engines. CPU builds were
+verified in temporary directories only. Explicitly state any unverified live integrations.
 Add a root README with dependencies, examples, data and model directories,
 MCP usage and limits, startup, resource thresholds and teardown. Leave a
 verified GitHub commit for the user.
@@ -120,9 +120,6 @@ verified GitHub commit for the user.
   handlers, plain output and recursive lookup. Smoke checks used temporary rows.
 - 931b1d3 added launcher descriptors, group and server mutations and override
   references. Verified group extension, member removal and a nested field read.
-- Model planning and Bash adapters are ready for the supervisor. Wire llm run
-  into the controller as the supervisor lands. Cache-only for Ollama uses
-  the running daemon's configured model directory.
 - d4f0e87 delivered the plan builder, cache resolver and two Bash adapters.
 - lib/resources now supplies Monitor.check(pids) for supervised sessions.
   Call it before each spawn and on every wait. Synthetic warning and
@@ -136,3 +133,9 @@ verified GitHub commit for the user.
   session controller. Navigation and pseudo-terminal restoration tests pass.
   Remaining work covers the full command matrix, documentation and final
   packaging checks.
+- 4229814 implemented the terminal UI. Live Linux tests subsequently loaded
+  stories15M-q4_0.gguf with llama.cpp b13361 and Ollama 0.40.22, obtained
+  generated tokens from both backends simultaneously, and verified both
+  ports closed on Ctrl-C. The temporary Ollama CPU setup used llama-server
+  beside the ollama binary. A real Hugging Face cache-only run uncovered
+  an offline snapshot bug. The fix passed online then HF_HUB_OFFLINE=1.

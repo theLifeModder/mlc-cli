@@ -42,8 +42,8 @@ def download(source, directory):
             pass
         info = HfApi().model_info(repo)
         files = select_gguf([entry.rfilename for entry in info.siblings], quant)
-        snapshot = snapshot_download(repo, cache_dir=directory, revision=info.sha,
-                                     allow_patterns=files)
+        # Resolve main through the hub so it also records refs/main for offline reuse.
+        snapshot = snapshot_download(repo, cache_dir=directory, allow_patterns=files)
         return Path(snapshot) / files[0]
     except Exception as exc:
         raise RuntimeError(f"Could not cache {source}: {exc}") from exc
@@ -78,5 +78,6 @@ def prepare(plans, cache_only):
                     path = directory / path
             if not path.is_file():
                 raise ValueError(f"Model file unavailable: {path}")
-            sources[model] = str(path.resolve())
+            # Split GGUF models locate sibling shards by snapshot filename.
+            sources[model] = str(path.absolute())
     return sources
