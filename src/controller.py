@@ -6,6 +6,7 @@ from src.cmds.llm.arg import arg
 from src.cmds.llm.add import add as llm_add
 from src.cmds.llm.grp import grp as llm_grp
 from src.cmds.llm.srv import srv
+from src.cmds.llm.run import run
 from src.cmds.mcp.add import add as mcp_add
 from src.cmds.mcp.grp import grp as mcp_grp
 from src.storage import Store
@@ -26,6 +27,8 @@ def dispatch(request):
     if action == "lscmds":
         return "\n".join(f"{name:<20} {desc}" for name, desc in params["commands"])
     store = Store()
+    if action == "llm run":
+        return run(store, **params)
     if action == "lookup":
         with store.transaction():
             value = store.lookup(params["query"], params["recursive"])

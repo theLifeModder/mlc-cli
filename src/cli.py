@@ -135,3 +135,12 @@ def llm_srv(items, remove, **params):
     else:
         name, *members = items
     send("llm srv", name=name, members=members, remove=remove, **params)
+
+
+@llm.command("run")
+@click.option("-c", "--cache-only", is_flag=True, help="Prepare models without serving.")
+@click.option("--dry-run", is_flag=True, help="Show resolved settings without fetching or running.")
+@click.argument("name")
+def llm_run(**params):
+    """Launch a saved server and supervise its models until stopped."""
+    send("llm run", **params)

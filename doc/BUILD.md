@@ -127,3 +127,8 @@ verified GitHub commit for the user.
 - lib/resources now supplies Monitor.check(pids) for supervised sessions.
   Call it before each spawn and on every wait. Synthetic warning and
   critical pressure checks passed. Darwin still requires a live macOS test.
+- 5d48655 implemented resource checks. The foreground supervisor and llm run
+  are now wired in. Three launch tests pass against HTTP stand-ins (allow
+  loopback sockets). Next implement lib/mcp/config.py and the companion chat
+  service. Replace the temporary MCP guard in check_backends and call
+  start_chat(session, plan, work) after the backend becomes ready.
