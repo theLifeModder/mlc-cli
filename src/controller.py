@@ -3,6 +3,9 @@ from dataclasses import dataclass
 
 from lib.display.format import render
 from src.cmds.llm.arg import arg
+from src.cmds.llm.add import add as llm_add
+from src.cmds.llm.grp import grp as llm_grp
+from src.cmds.llm.srv import srv
 from src.cmds.mcp.add import add as mcp_add
 from src.cmds.mcp.grp import grp as mcp_grp
 from src.storage import Store
@@ -14,7 +17,8 @@ class Request:
     params: dict
 
 
-WRITERS = {"llm arg": arg, "mcp add": mcp_add, "mcp grp": mcp_grp}
+WRITERS = {"llm arg": arg, "llm add": llm_add, "llm grp": llm_grp, "llm srv": srv,
+            "mcp add": mcp_add, "mcp grp": mcp_grp}
 
 
 def dispatch(request):

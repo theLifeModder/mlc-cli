@@ -84,3 +84,54 @@ def arg(create, add, remove, name, items):
 
 def main(name):
     {"llm": llm, "mcp": mcp}.get(name, mlc)(prog_name=name)
+
+
+def settings(function):
+    """Consistent override options on launchers, groups and servers."""
+    for short, long, help_text in [
+        ("-l", "--largs", "llama-server option set IDs"),
+        ("-o", "--oargs", "Ollama option set IDs"),
+        ("-m", "--mcp", "MCP endpoint or group IDs"),
+    ]:
+        function = click.option(short, long, multiple=True, metavar="ID[::ID...]",
+                                help=help_text)(function)
+    return function
+
+
+@llm.command("add")
+@settings
+@click.option("-p", "--port", type=click.IntRange(1, 65535))
+@click.option("-H", "--hf", is_flag=True, help="Use a Hugging Face repository.")
+@click.option("-u", "--owner", help="Hugging Face owner.")
+@click.option("-L", "--llama", is_flag=True)
+@click.option("-O", "--ollama", is_flag=True)
+@click.argument("name")
+@click.argument("model")
+def llm_add(**params):
+    """Register a model launcher for llama-server or Ollama."""
+    send("llm add", **params)
+
+
+@llm.command("grp")
+@settings
+@click.option("-c", "--create", is_flag=True, help="Create or replace the group.")
+@click.argument("name")
+@click.argument("members", nargs=-1, required=True)
+def llm_grp(**params):
+    """Group launcher IDs, preserving their individual settings."""
+    send("llm grp", **params)
+
+
+@llm.command("srv")
+@settings
+@click.option("--rm", "remove", is_flag=True, help="Remove member IDs. Put the server name last.")
+@click.argument("items", nargs=-1, required=True, metavar="SERVER MEMBER...")
+def llm_srv(items, remove, **params):
+    """Build a server from launchers, groups or local model files."""
+    if len(items) < 2:
+        raise click.UsageError("Supply a server name and one or more members")
+    if remove:
+        *members, name = items
+    else:
+        name, *members = items
+    send("llm srv", name=name, members=members, remove=remove, **params)

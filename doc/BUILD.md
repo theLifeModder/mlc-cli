@@ -11,7 +11,7 @@ in commits.
 
 - [x] Shared table engine and application store (00e9ef6). Database API smoke test and isolated create, replace and traversal checks pass.
 - [x] CLI, controller, display, named arguments, MCP records and queries.
-- [ ] Launchers, groups, server membership and overrides.
+- [x] Launchers, groups, server membership and overrides.
 - [ ] Model resolution, port allocation, cache preparation and backend scripts.
 - [ ] Process supervision, resource monitoring and MCP integration.
 - [ ] Interactive lookup and display helpers.
