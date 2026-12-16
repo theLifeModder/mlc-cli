@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+source "$TS_PROJECT_DIR/test/cli.bash"
+printf 'model data' > 'renamed file.gguf'
+llm add -L -p 7856 first 'renamed file.gguf'
+llm add -L second 'renamed file.gguf'
+llm srv -- pair first second
+tae '+ mlc lookup launchers.first.port +' 7856
+tae '+ mlc lookup launchers.second.model-id +' first
+tae '+ mlc lookup launchers.second.model-id.size-bytes +' 10
+tae '+ mlc lookup servers.pair.launchers.first.models.first.name +' 'renamed file.gguf'
+tae '+ wc -l < "$MLC_DATA_DIR/models.db" +' 1

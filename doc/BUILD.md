@@ -134,8 +134,18 @@ verified GitHub commit for the user.
   during llm add and for anonymous server files. Model inspection happens
   outside storage locks, including after Ollama preload. Tests cover GGUF
   headers with tokenizer arrays first, split files, both Ollama manifest
-  layouts and shared sources. All 26 tests passed. Next, enrich these rows
-  with optional public model listings and verify live sources.
+  layouts and shared sources. All 26 tests passed.
+- 67b3637 registered model identities and local readers. Publisher lookups
+  now cover Hugging Face cards, label and quantization tables, Ollama
+  listings and registry manifests. Local matching requires a unique
+  filename and matching size. Set MLC_METADATA_OFFLINE=1 for private tests.
+  No hardware estimate is inferred from file size. The CLI and paired
+  catalog tests passed with the rest of the suites (34 unittest cases and
+  18 paired cases, some overlapping). Verified a real Ollama listing,
+  registry manifest, Hugging Face RAM table and offline cache-only run.
+  An initial repository-level parameter count belonged to a different file.
+  Header dimensions confirmed 24,407,712 elements for stories15M-q4_0.
+  Both live engines returned HTTP 200 and stopped after one interrupt.
 
 ## Checkpoint index
 

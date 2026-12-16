@@ -25,7 +25,8 @@ class LauncherTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.work = Path(temp.name)
         self.log = self.work / "events"
-        self.env = dict(os.environ, MLC_DATA_DIR=str(self.work / "tables"),
+        self.env = dict(os.environ, MLC_METADATA_OFFLINE="1",
+                        MLC_DATA_DIR=str(self.work / "tables"),
                         MLC_SCHEMA=str(ROOT / "data/API/schema.json"),
                         MLC_MODEL_DIR=str(self.work / "models"), MLC_TEST_LOG=str(self.log),
                         MLC_MEMORY_WARN="98", MLC_MEMORY_STOP="100", MLC_START_TIMEOUT="8",

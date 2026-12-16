@@ -1,4 +1,5 @@
 """Read bounded GGUF metadata and skip tensor and tokenizer payloads."""
+import math
 import re
 import struct
 from pathlib import Path
@@ -35,8 +36,8 @@ def header(stream):
         return {}
     result = {"version": struct.unpack(endian + "I", version)[0]}
     try:
-        number("Q")  # tensor count
-        for _ in range(min(number("Q"), 2048)):
+        tensors, entries = number("Q"), number("Q")
+        for _ in range(min(entries, 2048)):
             key = string()
             kind = number("I")
             if kind == 8:
@@ -61,6 +62,20 @@ def header(stream):
             if key.startswith("general.") or key.endswith((".context_length", ".block_count",
                                                             ".embedding_length", ".attention.head_count")):
                 result[key] = value
+        else:
+            # Count dimensions from tensor descriptors only. Payloads can be
+            # many gigabytes and need never be opened by the catalog.
+            if entries <= 2048 and 0 < tensors <= 32768:
+                total = 0
+                for _ in range(tensors):
+                    string()
+                    dimensions = number("I")
+                    if not 1 <= dimensions <= 4:
+                        return result
+                    total += math.prod(number("Q") for _ in range(dimensions))
+                    number("I")  # tensor encoding
+                    number("Q")  # offset
+                result["tensor_elements"] = total
     except (struct.error, ValueError):
         pass  # Partial and nonstandard headers can still contain useful fields.
     return result
@@ -89,7 +104,8 @@ def file_info(path):
         fields.update({
             "format": "GGUF", "architecture": arch,
             "context-length": data.get(f"{arch}.context_length"),
-            "parameters": data.get("general.parameter_count") or data.get("general.size_label"),
+            "parameters": data.get("general.parameter_count") or data.get("general.size_label")
+                          or (None if match else data.get("tensor_elements")),
             "quantization": FILE_TYPES.get(data.get("general.file_type")) if isinstance(
                 data.get("general.file_type"), int) else None,
             "description": data.get("general.description"), "types": data.get("general.tags"),

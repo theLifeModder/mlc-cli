@@ -13,7 +13,8 @@
       "tests": [
         "edit-options",
         "group-edits",
-        "mcp-inheritance"
+        "mcp-inheritance",
+        "model-catalog"
       ]
     }
   ]

@@ -59,3 +59,10 @@ id <:_:> name <:_:> source <:_:> source-url <:_:> download-url <:_:> description
 when known. Description, run requirements and technical data use JSON string
 escapes without outer quotes to keep line breaks and delimiters on one
 physical line. The API returns the original text. Unknowns remain empty.
+
+The source identifies one model across multiple launchers. `source-url`
+is the publisher page. `download-url` is the selected Hugging Face file
+(first shard for split files) or the Ollama registry manifest. Publisher
+and local data in `technical-data` are keyed by origin as JSON text.
+`run-requirements` keeps the published requirements, including applicable
+memory table headings and the row for this file. These fields may be empty.

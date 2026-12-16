@@ -7,7 +7,7 @@ from pathlib import Path
 
 from lib.models.cache import local_path
 from lib.models.descriptor import Model
-from lib.models.metadata import gguf, ollama
+from lib.models.metadata import gguf, ollama, publisher
 
 
 def source_key(model):
@@ -73,32 +73,45 @@ def inspect_files(model, prepared):
     return gguf.file_info(prepared or local_path(model.source))
 
 
-def refresh(store, model, prepared=None):
-    """Read model files outside the lock. Metadata failures must not stop a run."""
+def refresh(store, model, prepared=None, *, online=False):
+    """Read metadata outside the lock. Missing publisher data is normal."""
+    errors = (OSError, TypeError, ValueError, AttributeError, KeyError, IndexError,
+              OverflowError, RecursionError)
+    remote = {}
+    if online:
+        try:
+            remote = publisher.lookup(model)
+        except errors:
+            # A changed page or unavailable API should not discard local data.
+            pass
     try:
         fields = inspect_files(model, prepared)
-        if not fields:
-            return
+    except errors:
+        fields = {}
+    if not fields and not remote:
+        return
+    try:
         with store.transaction(write=True):
             key = register(store, model)
             row = store.get("models", key)
-            if row["description"]:
+            updated = merge(row, remote)
+            if updated["description"]:
                 fields.pop("description", None)
-            if row["size"] and not row["size"].endswith(" bytes"):
+            if updated["size"] and not updated["size"].endswith(" bytes"):
                 fields.pop("size", None)
-            updated = merge(row, fields)
+            updated = merge(updated, fields)
             if updated != row:
                 store.save("models", updated, replace=True)
-    except (OSError, TypeError, ValueError, AttributeError, KeyError) as exc:
-        print(f"MLC could not read model metadata for {model.source}: {exc}", file=sys.stderr)
+    except errors as exc:
+        print(f"MLC could not save model metadata for {model.source}: {exc}", file=sys.stderr)
 
 
 def refresh_saved(store, action, row):
     if action == "llm add":
-        refresh(store, Model.parse(row["launch-cmd"]))
+        refresh(store, Model.parse(row["launch-cmd"]), online=True)
     elif action == "llm srv":
         for path in row["modelfile"]:
-            refresh(store, Model("llama-server", path))
+            refresh(store, Model("llama-server", path), online=True)
 
 
 def prepare_catalog(store, plans, sources):
@@ -114,5 +127,8 @@ def prepare_catalog(store, plans, sources):
             if source_key(model) in models:
                 row["model-id"] = register(store, model, row["id"])
                 store.save("launchers", row, replace=True)
-    for model in models.values():
-        refresh(store, model, sources[model])
+        known = {row["source"] for row in store.rows("models") if row["source-url"]}
+    for source, model in models.items():
+        # Retry incomplete remote records after an offline registration.
+        online = source not in known and (model.hf or model.backend == "ollama")
+        refresh(store, model, sources[model], online=online)

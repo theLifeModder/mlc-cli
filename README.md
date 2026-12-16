@@ -130,6 +130,29 @@ llm srv -- prep quant
 llm run --cache-only prep
 ```
 
+## Model information
+
+MLC registers a model when you add a launcher or attach a local file to a
+server. It looks for descriptions, strengths, types, technical details,
+download links, sizes and machine requirements in public Hugging Face
+and Ollama listings. Unknown fields stay empty. This information is
+descriptive. A publisher's RAM figure does not guarantee that a group
+of models fits on the host.
+
+For a local GGUF, MLC can send the filename stem to Hugging Face search
+during registration. It keeps a result only when one returned filename
+matches and its byte count agrees. The model file and local directory
+are never submitted. Renamed files may have only local metadata.
+Set `MLC_METADATA_OFFLINE=1` before registration to skip public lookups.
+This keeps metadata local while allowing explicit model downloads.
+`HF_HUB_OFFLINE=1` also turns off public metadata lookups.
+
+```bash
+mlc lookup launchers.local.model-id
+mlc lookup launchers.local.model-id.run-requirements
+mlc lookup -j models
+```
+
 ## Inspect saved objects
 
 ```bash
@@ -230,7 +253,9 @@ continues past that point and supervises the running processes.
 Model information should retain the publisher's wording, units and hardware
 requirements. Local files can lack a known source or have a new name.
 Incomplete metadata is valid. A missing description should never prevent
-a local model from running.
+a local model from running. Launcher settings and model facts have
+different lifetimes. Changing an option set or choosing a different
+port should leave the model's description and requirements intact.
 
 ## Implementation
 
@@ -261,6 +286,14 @@ a local model from running.
    sizes and local Ollama manifests without loading tensors or starting a
    daemon. Registration, preparation and successful Ollama preloads can
    fill in details as files become available.
+   Publisher adapters read public Hugging Face repository metadata, model
+   cards, tagged Ollama listings and registry manifests. They preserve
+   source units, separate byte counts from memory requirements, and use
+   the selected quantization's row when the card supplies a size table.
+   GGUF headers and tensor dimensions supply file-specific facts. Source
+   metadata is kept under `technical-data`. A Hugging Face download URL
+   points to the selected file or first shard. An Ollama URL points to its
+   registry manifest. Source lookups run outside database locks.
 3. [lib/models/](lib/models/) resolves references, options, model locations
    and ports. It builds argument lists from known command formats. Stored
    commands are never evaluated as shell code. The controller releases its

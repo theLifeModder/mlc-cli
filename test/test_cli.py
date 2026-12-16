@@ -14,7 +14,8 @@ class Commands(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.work = Path(temp.name)
-        self.env = dict(os.environ, MLC_DATA_DIR=str(self.work / "tables"),
+        self.env = dict(os.environ, MLC_METADATA_OFFLINE="1",
+                        MLC_DATA_DIR=str(self.work / "tables"),
                         MLC_SCHEMA=str(ROOT / "data/API/schema.json"),
                         MLC_MODEL_DIR=str(self.work / "models"))
 
@@ -66,3 +67,15 @@ class Commands(unittest.TestCase):
         self.assertEqual(result["launcher-id"][0]["mcp-id"][0]["id"], "two")
         model = json.loads(self.call("llm", "run", "--dry-run", "demo"))["models"][0]
         self.assertEqual(list(model["endpoints"]), ["one", "two"])
+
+    def test_model_catalog(self):
+        name = "renamed file.gguf"
+        (self.work / name).write_bytes(b"model data")
+        self.call("llm", "add", "-L", "-p", "7856", "first", name)
+        self.call("llm", "add", "-L", "second", name)
+        self.call("llm", "srv", "--", "pair", "first", "second")
+        self.assertEqual(self.lookup("launchers.first.port"), "7856")
+        self.assertEqual(self.lookup("launchers.second.model-id"), "first")
+        self.assertEqual(self.lookup("launchers.second.model-id.size-bytes"), "10")
+        self.assertEqual(self.lookup("servers.pair.launchers.first.models.first.name"), name)
+        self.assertEqual(len(self.lookup("models")), 1)
