@@ -29,6 +29,9 @@ def dispatch(request):
     store = Store()
     if action == "llm run":
         return run(store, **params)
+    if action == "interactive":
+        from lib.terminal.session import browse
+        return browse(store)
     if action == "lookup":
         with store.transaction():
             value = store.lookup(params["query"], params["recursive"])

@@ -42,10 +42,18 @@ def lscmds():
 @mlc.command()
 @click.option("-j", "--json", "as_json", is_flag=True)
 @click.option("-r", "--recursive", is_flag=True)
-@click.argument("query")
-def lookup(query, as_json, recursive):
+@click.option("-i", "--interactive", is_flag=True, help="Browse objects in a full-screen terminal.")
+@click.argument("query", required=False)
+def lookup(query, as_json, recursive, interactive):
     """Look up objects.TYPE.ID, members or a field using dot notation."""
-    send("lookup", query=query, as_json=as_json, recursive=recursive)
+    if interactive:
+        if query or recursive or as_json:
+            raise click.UsageError("Use -i on its own")
+        send("interactive")
+    elif query:
+        send("lookup", query=query, as_json=as_json, recursive=recursive)
+    else:
+        raise click.UsageError("Supply a dot query or -i")
 
 
 @mcp.command("add")

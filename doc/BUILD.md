@@ -14,7 +14,7 @@ in commits.
 - [x] Launchers, groups, server membership and overrides.
 - [x] Model resolution, port allocation, cache preparation and backend scripts.
 - [x] Process supervision, resource monitoring and MCP integration.
-- [ ] Interactive lookup and display helpers.
+- [x] Interactive lookup and display helpers.
 - [ ] Integration tests and user documentation.
 
 The first open item is the next checkpoint. The original Bash-controller
@@ -131,4 +131,8 @@ verified GitHub commit for the user.
   checks, Ollama preload and process-group cleanup.
 - lib/mcp now starts an authenticated companion only on plans with MCP
   references. Four launch integration tests pass with loopback allowed.
-  The next checkpoint is the interactive object browser.
+  See 2b33b32 for the complete adapter and protocol test.
+- lib/terminal provides a snapshot browser, separate curses renderer and
+  session controller. Navigation and pseudo-terminal restoration tests pass.
+  Remaining work covers the full command matrix, documentation and final
+  packaging checks.
