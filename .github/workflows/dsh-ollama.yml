@@ -77,7 +77,7 @@ jobs:
       - name: Configure password protection
         run: |
           umask 077
-          echo 'mlc:$6$xBp7aTHFUII1iFSQ$7kRrFkPd2c.x8M/KRkAKTquY3qt7.GoK5cxjq19LJR8uZc3gjNMmULnVXbyCn9KudQzMS65OiOLiCvv.IS3lq1' > "$RUNNER_TEMP/users"
+          echo 'mlc:$6$2zlGYLQF0faS.uH8$3E6rKHC5Cg6AElJdfAHjSrmZRJXVIfURUFYr6rIi6IJgQISGNTpNOFC47PC5R3/YSRLB9IaREMeJjbLp.2ztj.' > "$RUNNER_TEMP/users"
 
       - name: Website URL — open this step for the live address
         run: |
