@@ -4,11 +4,6 @@ on:
     - cron: "7 */6 * * *"
   workflow_dispatch:
     inputs:
-      model:
-        description: Ollama model to test
-        type: string
-        required: true
-        default: qwen2.5-coder:7b
       run_minutes:
         description: Session minutes (360 uses the full job timeout)
         type: string
@@ -26,7 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      MODEL: ${{ inputs.model || 'qwen2.5-coder:7b' }}
+      MODEL: rnj-1:8b
+      OLLAMA_CONTEXT_LENGTH: "16384"
       MINUTES: ${{ inputs.run_minutes || '360' }}
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +40,7 @@ jobs:
           printf '%s\n' "$RUNNER_TEMP/venv/bin" "$PWD/bin" "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "MLC_DATA_DIR=$RUNNER_TEMP/tables" >> "$GITHUB_ENV"
           echo "MLC_MODEL_DIR=$RUNNER_TEMP/models" >> "$GITHUB_ENV"
-          npm install --global @deepseek-ai/dsh@latest
+          npm install --global @deepseek-ai/dsh@0.3.0-rc.3
           sudo apt-get update -qq
           sudo apt-get install -y nginx zstd
           sudo systemctl stop nginx
@@ -66,7 +62,7 @@ jobs:
           for attempt in {1..180}; do
             kill -0 "$pid" || break
             if ollama show "$MODEL" >/dev/null 2>&1; then
-              curl -fsS "$OLLAMA_HOST/v1/models"
+              curl -fsS "$OLLAMA_HOST/api/show" -d "{\"model\":\"$MODEL\"}" | jq -e '.capabilities | index("tools") != null'
               exit 0
             fi
             sleep 5
@@ -82,10 +78,31 @@ jobs:
       - name: Website URL — open this step for the live address
         run: |
           export OLLAMA_HOST=http://127.0.0.1:11435
-          dsh web --no-open >"$RUNNER_TEMP/dsh.log" 2>&1 &
+          umask 077
+          export OLLAMA_API_KEY=ollama
+          cat > "$RUNNER_TEMP/model.yml" <<EOF
+          - id: llm-pi-ai
+            config:
+              providers:
+                mlc-local:
+                  apiKeyEnv: OLLAMA_API_KEY
+                  api: openai-completions
+                  baseURL: $OLLAMA_HOST/v1
+                  models:
+                    - id: "$MODEL"
+                      contextWindow: 16384
+                      maxTokens: 4096
+          - id: agent-default-model
+            config:
+              provider: mlc-local
+              model: "$MODEL"
+          EOF
+          dsh web --patch "$RUNNER_TEMP/model.yml" --no-open >"$RUNNER_TEMP/dsh.log" 2>&1 &
           web=$!
-          curl -fsS --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:3080/ >/dev/null
+          curl -sS --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:3080/ >/dev/null
           cd "$RUNNER_TEMP"
+          token=$(grep -oE 'token=[A-Za-z0-9_-]{43}' dsh.log | head -1)
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3080/?$token")" = 303
           cat > nginx.conf <<'EOF'
           pid nginx.pid;
           error_log stderr;
@@ -109,6 +126,8 @@ jobs:
               listen 127.0.0.1:8090;
               location / {
                 if ($origin_check != "https://$host") { return 403; }
+                if ($http_cookie !~ "dsh-auth-") { rewrite ^/$ /?DSH_TOKEN break; }
+                proxy_cookie_flags ~ secure;
                 auth_basic "MLC";
                 auth_basic_user_file users;
                 proxy_pass http://127.0.0.1:3080;
@@ -123,6 +142,7 @@ jobs:
             }
           }
           EOF
+          sed -i "s/DSH_TOKEN/$token/" nginx.conf
           mkdir -p logs
           nginx -e stderr -p "$PWD/" -c nginx.conf -g 'daemon off;' &
           proxy=$!
@@ -136,7 +156,7 @@ jobs:
             sleep 1
           done
           test -n "$url"
-          echo "Open $url as mlc. Configure OpenAI-compatible http://127.0.0.1:11435/v1 with model $MODEL"
+          echo "Open $url as mlc. Default coding agent model $MODEL"
           echo "::notice title=MLC website URL::$url"
           {
             echo "## [Open the MLC test website]($url)"
