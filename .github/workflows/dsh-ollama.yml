@@ -1,0 +1,155 @@
+name: DeepSeek Harness + Ollama + Cloudflare Quick Tunnel
+on:
+  schedule:
+    - cron: "7 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Ollama model to test
+        type: string
+        required: true
+        default: qwen2.5-coder:7b
+      run_minutes:
+        description: Session minutes (360 uses the full job timeout)
+        type: string
+        required: true
+        default: "360"
+
+permissions:
+  contents: read
+concurrency:
+  group: dsh-ollama-quick-tunnel
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      MODEL: ${{ inputs.model || 'qwen2.5-coder:7b' }}
+      MINUTES: ${{ inputs.run_minutes || '360' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install MLC and test dependencies
+        run: |
+          [[ "$MINUTES" =~ ^[1-9][0-9]{0,2}$ && "$MINUTES" -le 360 ]]
+          [[ "$MODEL" =~ ^[a-zA-Z0-9][a-zA-Z0-9_./:-]*$ ]]
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -r requirements.txt
+          printf '%s\n' "$RUNNER_TEMP/venv/bin" "$PWD/bin" "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          echo "MLC_DATA_DIR=$RUNNER_TEMP/tables" >> "$GITHUB_ENV"
+          echo "MLC_MODEL_DIR=$RUNNER_TEMP/models" >> "$GITHUB_ENV"
+          npm install --global @deepseek-ai/dsh@latest
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx apache2-utils zstd
+          sudo systemctl stop nginx
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o "$RUNNER_TEMP/cloudflared"
+          chmod +x "$RUNNER_TEMP/cloudflared"
+
+      - name: Launch Ollama through MLC and verify the model
+        run: |
+          mlc lscmds
+          llm add -O -p 11435 harness "$MODEL"
+          llm srv -- testserver harness
+          llm run --dry-run testserver
+          llm run testserver >"$RUNNER_TEMP/mlc.log" 2>&1 &
+          pid=$!
+          echo "MLC_PID=$pid" >> "$GITHUB_ENV"
+          export OLLAMA_HOST=http://127.0.0.1:11435
+          for attempt in {1..180}; do
+            kill -0 "$pid" || break
+            if ollama show "$MODEL" >/dev/null 2>&1; then
+              curl -fsS "$OLLAMA_HOST/v1/models"
+              exit 0
+            fi
+            sleep 5
+          done
+          tail -50 "$RUNNER_TEMP/mlc.log"
+          exit 1
+
+      - name: Configure password protection
+        env:
+          PASSWORD: ${{ secrets.DSH_PASSWORD }}
+        run: |
+          if [[ -z "$PASSWORD" ]]; then
+            echo "::warning::Add DSH_PASSWORD to enable the remote session. MLC test passed."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$PASSWORD" | htpasswd -iBc "$RUNNER_TEMP/users" mlc
+          echo "REMOTE_READY=yes" >> "$GITHUB_ENV"
+
+      - name: Serve the authenticated MLC test workspace
+        if: env.REMOTE_READY == 'yes'
+        run: |
+          export OLLAMA_HOST=http://127.0.0.1:11435
+          dsh web --no-open >"$RUNNER_TEMP/dsh.log" 2>&1 &
+          web=$!
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:3080/ >/dev/null
+          cd "$RUNNER_TEMP"
+          cat > nginx.conf <<'EOF'
+          pid nginx.pid;
+          error_log stderr;
+          events {}
+          http {
+            access_log off;
+            client_body_temp_path body;
+            proxy_temp_path proxy;
+            fastcgi_temp_path fastcgi;
+            uwsgi_temp_path uwsgi;
+            scgi_temp_path scgi;
+            map $http_origin $origin_check {
+              "" "https://$host";
+              default $http_origin;
+            }
+            map $http_upgrade $connection_upgrade {
+              default upgrade;
+              '' close;
+            }
+            server {
+              listen 127.0.0.1:8090;
+              location / {
+                if ($origin_check != "https://$host") { return 403; }
+                auth_basic "MLC";
+                auth_basic_user_file users;
+                proxy_pass http://127.0.0.1:3080;
+                proxy_http_version 1.1;
+                proxy_set_header Authorization "";
+                proxy_set_header Origin http://127.0.0.1:3080;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection $connection_upgrade;
+                proxy_buffering off;
+                proxy_read_timeout 3600s;
+              }
+            }
+          }
+          EOF
+          mkdir -p logs
+          nginx -e stderr -p "$PWD/" -c nginx.conf -g 'daemon off;' &
+          proxy=$!
+          sleep 2
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/)" = 401
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8090 >tunnel.log 2>&1 &
+          tunnel=$!
+          for attempt in {1..60}; do
+            url=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
+            [[ -n "$url" ]] && break
+            sleep 1
+          done
+          test -n "$url"
+          echo "Open $url as mlc. Configure OpenAI-compatible http://127.0.0.1:11435/v1 with model $MODEL"
+          echo "test_url=$url" >> "$GITHUB_OUTPUT"
+          deadline=$((SECONDS + MINUTES * 60))
+          while (( SECONDS < deadline )); do
+            for pid in "$MLC_PID" "$web" "$proxy" "$tunnel"; do
+              kill -0 "$pid" || exit 1
+            done
+            sleep 15
+          done
