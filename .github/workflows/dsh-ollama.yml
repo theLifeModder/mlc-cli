@@ -101,8 +101,15 @@ jobs:
           web=$!
           curl -sS --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:3080/ >/dev/null
           cd "$RUNNER_TEMP"
-          token=$(grep -oE 'token=[A-Za-z0-9_-]{43}' dsh.log | head -1)
-          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3080/?$token")" = 303
+          for attempt in {1..60}; do
+            token=$(grep -oE 'token=[A-Za-z0-9_-]+' dsh.log | head -1 || true)
+            [[ -n "$token" ]] && break
+            sleep 1
+          done
+          [[ -n "$token" ]] || { echo "No Harness login URL appeared"; exit 1; }
+          status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3080/?$token")
+          echo "Harness login exchange HTTP $status"
+          [[ "$status" == 303 ]]
           cat > nginx.conf <<'EOF'
           pid nginx.pid;
           error_log stderr;
