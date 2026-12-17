@@ -80,13 +80,14 @@ jobs:
         run: |
           if [[ -z "$PASSWORD" ]]; then
             echo "::warning::Add DSH_PASSWORD to enable the remote session. MLC test passed."
+            echo '## No website started — add DSH_PASSWORD in Actions secrets and rerun.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           umask 077
           printf '%s\n' "$PASSWORD" | htpasswd -iBc "$RUNNER_TEMP/users" mlc
           echo "REMOTE_READY=yes" >> "$GITHUB_ENV"
 
-      - name: Serve the authenticated MLC test workspace
+      - name: Website URL — open this step for the live address
         if: env.REMOTE_READY == 'yes'
         run: |
           export OLLAMA_HOST=http://127.0.0.1:11435
@@ -145,10 +146,21 @@ jobs:
           done
           test -n "$url"
           echo "Open $url as mlc. Configure OpenAI-compatible http://127.0.0.1:11435/v1 with model $MODEL"
-          echo "test_url=$url" >> "$GITHUB_OUTPUT"
+          echo "::notice title=MLC website URL::$url"
+          {
+            echo "## [Open the MLC test website]($url)"
+            echo "$url"
+            echo
+            echo "Sign in as **mlc** with DSH_PASSWORD. This address expires when the run ends."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "SERVICE_PIDS=$web $proxy $tunnel" >> "$GITHUB_ENV"
+
+      - name: Keep the test website online
+        if: env.REMOTE_READY == 'yes'
+        run: |
           deadline=$((SECONDS + MINUTES * 60))
           while (( SECONDS < deadline )); do
-            for pid in "$MLC_PID" "$web" "$proxy" "$tunnel"; do
+            for pid in "$MLC_PID" $SERVICE_PIDS; do
               kill -0 "$pid" || exit 1
             done
             sleep 15
