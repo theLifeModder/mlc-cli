@@ -46,7 +46,7 @@ jobs:
           echo "MLC_MODEL_DIR=$RUNNER_TEMP/models" >> "$GITHUB_ENV"
           npm install --global @deepseek-ai/dsh@latest
           sudo apt-get update -qq
-          sudo apt-get install -y nginx apache2-utils zstd
+          sudo apt-get install -y nginx zstd
           sudo systemctl stop nginx
           curl -fsSL https://ollama.com/install.sh | sh
           sudo systemctl stop ollama
@@ -75,20 +75,11 @@ jobs:
           exit 1
 
       - name: Configure password protection
-        env:
-          PASSWORD: ${{ secrets.DSH_PASSWORD }}
         run: |
-          if [[ -z "$PASSWORD" ]]; then
-            echo "::warning::Add DSH_PASSWORD to enable the remote session. MLC test passed."
-            echo '## No website started — add DSH_PASSWORD in Actions secrets and rerun.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           umask 077
-          printf '%s\n' "$PASSWORD" | htpasswd -iBc "$RUNNER_TEMP/users" mlc
-          echo "REMOTE_READY=yes" >> "$GITHUB_ENV"
+          echo 'mlc:$6$xBp7aTHFUII1iFSQ$7kRrFkPd2c.x8M/KRkAKTquY3qt7.GoK5cxjq19LJR8uZc3gjNMmULnVXbyCn9KudQzMS65OiOLiCvv.IS3lq1' > "$RUNNER_TEMP/users"
 
       - name: Website URL — open this step for the live address
-        if: env.REMOTE_READY == 'yes'
         run: |
           export OLLAMA_HOST=http://127.0.0.1:11435
           dsh web --no-open >"$RUNNER_TEMP/dsh.log" 2>&1 &
@@ -151,12 +142,11 @@ jobs:
             echo "## [Open the MLC test website]($url)"
             echo "$url"
             echo
-            echo "Sign in as **mlc** with DSH_PASSWORD. This address expires when the run ends."
+            echo "Sign in as **mlc** with your generated password. This address expires when the run ends."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "SERVICE_PIDS=$web $proxy $tunnel" >> "$GITHUB_ENV"
 
       - name: Keep the test website online
-        if: env.REMOTE_READY == 'yes'
         run: |
           deadline=$((SECONDS + MINUTES * 60))
           while (( SECONDS < deadline )); do
